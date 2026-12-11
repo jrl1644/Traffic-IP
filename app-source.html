@@ -571,7 +571,7 @@
       </div>
       <label class="f">IP address
         <span style="display:flex;gap:6px">
-          <input name="ip" placeholder="10.20.1.15 or 10.20.1.15:8080" title="Add :port only when it isn't the default port 80" style="font-family:var(--mono)">
+          <input name="ip" placeholder="10.20.1.15 or 10.20.1.15:8080" title="Add :port when the device needs one; with no port the default 80 is used (and not shown)" style="font-family:var(--mono)">
           <button type="button" class="btn" id="newIpBtn" title="Discard this IP and pull the next free one from the pool" style="white-space:nowrap">↻ New IP</button>
         </span>
         <span class="hint" id="ipHint"></span>
@@ -943,7 +943,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.11-1";
+const APP_VERSION = "26.12.11-2";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -1157,7 +1157,7 @@ function splitIpPort(v){
   if(raw === "") return {ip, port: ""};
   const n = +raw;
   if(!/^\d{1,5}$/.test(raw) || n < 1 || n > 65535) return {ip, port: "", bad: "port"};
-  return {ip, port: n === 80 ? "" : String(n)};
+  return {ip, port: String(n)};   // a typed :80 is kept and shown; no port at all means the default 80, not shown
 }
 const ipShow = d => d?.ip ? d.ip + (d.port ? ":" + d.port : "") : "";
 /* Devices may share an IP (each on its own port) only at one intersection set to Cellular connection.
@@ -1174,7 +1174,7 @@ function shareProblem(ip, place, exceptId){
 }
 /* devices may share an IP only on different ports; no port = port 80 */
 const sameEp = (d, ip, port) => String(d.ip||"").trim() === String(ip||"").trim() && String(d.port || "80") === String(port || "80");
-const epText = (ip, port) => ip + (port && String(port) !== "80" ? ":" + port : "");
+const epText = (ip, port) => ip + (port ? ":" + port : "");
 const usedInRange = (r, excludeId) => r ? new Set(devices.filter(d=>d.id!==excludeId && inRange(d.ip,r)).map(d=>String(d.ip).trim())).size : 0;   // a shared IP counts once
 function validIp(ip){
   if (ipNum(ip) !== Infinity && !/^0\d|\.0\d/.test(ip)) return true;
@@ -1982,7 +1982,7 @@ $("#typeSel").addEventListener("change", ()=>{
 });
 $("#typeOther").addEventListener("input", autoFillIp);
 function deviceFormRange(){ return typePool(curType())?.range || null; }
-/* IP field: "10.20.1.15" or "10.20.1.15:8080". Port 80 is the default, so it's never stored or shown. */
+/* IP field: "10.20.1.15" or "10.20.1.15:8080". With no port the default 80 is used and not shown; a typed port (even :80) is kept and shown. */
 const formIpParts = () => splitIpPort(form.elements.ip.value);
 const formIp = () => formIpParts().ip;
 function setFormIp(ip){ const p = formIpParts(); form.elements.ip.value = ip ? ip + (p.port ? ":" + p.port : "") : ""; }

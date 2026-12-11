@@ -1,5 +1,5 @@
 // Traffic-IP — standalone server
-const VERSION = "26.12.11-1";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
+const VERSION = "26.12.11-2";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
 // No external dependencies: Node.js 22.5+ built-ins only (storage uses the built-in node:sqlite).
 "use strict";
 const http = require("http");
@@ -416,17 +416,17 @@ function validate(c, id, data, before) {
     const ip = String(data.ip || "").trim();
     if (!ip) return "A device needs an IP address.";
     data.ip = ip;                                                   // stored trimmed, so the IP index matches exactly
-    // optional port; 80 is the default and isn't stored
+    // optional port; none means the default 80. A port that was typed (even 80) is kept, so it can be shown.
     if (data.port === undefined || data.port === null || String(data.port).trim() === "") delete data.port;
     else {
       const n = Number(String(data.port).trim());
       if (!/^\d{1,5}$/.test(String(data.port).trim()) || n < 1 || n > 65535) return "Port must be a number from 1 to 65535.";
-      if (n === 80) delete data.port; else data.port = String(n);
+      data.port = String(n);
     }
     // devices may share an IP only on different ports (no port = port 80)
     const port = data.port || "80";
     const taken = Q.ipUsers.all(ip, id).find(r => (String(parse(r.data)?.port || "") || "80") === port);
-    if (taken) return { conflict: `${ip}${port === "80" ? "" : ":" + port} is already used by “${parse(taken.data)?.name || "another device"}”. Devices can share an IP only on different ports.` };
+    if (taken) return { conflict: `${ip}${data.port ? ":" + data.port : ""} is already used by “${parse(taken.data)?.name || "another device"}”. Devices can share an IP only on different ports.` };
     // sharing an IP (on different ports) is only for devices at one intersection set to Cellular connection.
     // Checked when the IP or port is new or changed, so renaming or merging an intersection still moves its devices.
     const changed = !before || String(before.ip || "").trim() !== ip || String(before.port || "") !== String(data.port || "");
