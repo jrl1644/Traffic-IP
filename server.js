@@ -1,5 +1,5 @@
 // Traffic-IP — standalone server
-const VERSION = "26.12.05-2";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
+const VERSION = "26.12.11-1";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
 // No external dependencies: Node.js 22.5+ built-ins only (storage uses the built-in node:sqlite).
 "use strict";
 const http = require("http");
@@ -54,6 +54,7 @@ const Q = {
   allDocs: db.prepare("SELECT coll, id, data FROM docs ORDER BY coll, id"),
   clearDocs: db.prepare("DELETE FROM docs"),
   ipUsers: db.prepare("SELECT id, data FROM docs WHERE coll = 'devices' AND json_extract(data, '$.ip') = ? AND id <> ? LIMIT 1000"),
+  interDocs: db.prepare("SELECT data FROM docs WHERE coll = 'intersections'"),
   deviceStreets: db.prepare("SELECT json_extract(data, '$.street1') AS s1, json_extract(data, '$.street2') AS s2 FROM docs WHERE coll = 'devices'"),
   deviceIps: db.prepare("SELECT DISTINCT json_extract(data, '$.ip') AS ip FROM docs WHERE coll = 'devices'"),
   countColl: db.prepare("SELECT COUNT(*) AS n FROM docs WHERE coll = ?"),
@@ -117,7 +118,7 @@ function saveUser(u) { const { _token, ...data } = u; Q.putUser.run(data.id, dat
 
 /* ------------------------------------------------------------------ change log
    Who changed what, and when. Kept for CHANGELOG_DAYS (default 365). Images (logos) are left out. */
-const FIELD_LABEL = { ip: "IP", port: "Port", name: "Device", type: "Type", mac: "MAC", notes: "Notes", street1: "Street 1", street2: "Street 2",
+const FIELD_LABEL = { cellular: "Cellular connection", ip: "IP", port: "Port", name: "Device", type: "Type", mac: "MAC", notes: "Notes", street1: "Street 1", street2: "Street 2",
   number: "Intersection ID", atmsId: "ATMS Station ID", atmsPort: "ATMS Port", bannerColor: "Banner color", lat: "Latitude", lon: "Longitude", range: "IP range", types: "Device types" };
 const SKIP_FIELDS = new Set(["created", "updated", "id"]);
 const where = d => d && (d.street1 || d.street2) ? ` at ${d.street1 || "?"} & ${d.street2 || "?"}` : "";
@@ -379,6 +380,12 @@ setInterval(() => { for (const c of clients) { if (!streamValid(c)) { endStream(
 function kickUser(userId) { for (const c of clients) if (c.userId === userId) { try { c.res.write(`data: ${JSON.stringify({ type: "reload" })}\n\n`); } catch {} endStream(c); } }
 
 /* ------------------------------------------------------------------ write rules (enforced here, not just in the browser) */
+const samePair = ([a, b], [x, y]) => (x === a && y === b) || (x === b && y === a);
+// is the intersection with these (normalized) streets set to Cellular connection?
+function interCellular(pair) {
+  for (const r of Q.interDocs.all()) { const d = parse(r.data); if (d && samePair(pair, [normStreet(d.street1), normStreet(d.street2)])) return d.cellular === true; }
+  return false;
+}
 const normStreet = s => String(s || "").replace(/"/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 function writeAllowed(u, c, id, kind /* create|update|delete */) {
   const map = {
@@ -403,7 +410,7 @@ function writeAllowed(u, c, id, kind /* create|update|delete */) {
   }
   return false;
 }
-function validate(c, id, data) {
+function validate(c, id, data, before) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return "Body must be an object.";
   if (c === "devices") {
     const ip = String(data.ip || "").trim();
@@ -420,6 +427,16 @@ function validate(c, id, data) {
     const port = data.port || "80";
     const taken = Q.ipUsers.all(ip, id).find(r => (String(parse(r.data)?.port || "") || "80") === port);
     if (taken) return { conflict: `${ip}${port === "80" ? "" : ":" + port} is already used by “${parse(taken.data)?.name || "another device"}”. Devices can share an IP only on different ports.` };
+    // sharing an IP (on different ports) is only for devices at one intersection set to Cellular connection.
+    // Checked when the IP or port is new or changed, so renaming or merging an intersection still moves its devices.
+    const changed = !before || String(before.ip || "").trim() !== ip || String(before.port || "") !== String(data.port || "");
+    const others = changed ? Q.ipUsers.all(ip, id).map(r => parse(r.data)).filter(Boolean) : [];
+    if (others.length) {
+      const here = [normStreet(data.street1), normStreet(data.street2)];
+      const away = others.find(o => !samePair(here, [normStreet(o.street1), normStreet(o.street2)]));
+      if (away) return { conflict: `IP ${ip} is already used by “${away.name || "another device"}” at another intersection. An IP can be shared only by devices at the same cellular intersection.` };
+      if (!interCellular(here)) return { conflict: `IP ${ip} is already used by “${others[0].name || "another device"}”. Devices can share an IP only at an intersection set to Cellular connection.` };
+    }
   }
   return null;
 }
@@ -771,7 +788,7 @@ const server = http.createServer(async (req, res) => {
         if (!writeAllowed(u, c, id, exists ? "update" : "create")) return err(res, 403, "forbidden", "Your role doesn't allow that change.");
         const raw = await readBody(req);
         const data = c === "files" ? { ...before, inter: String(raw.inter || before.inter).slice(0, 400), label: String(raw.label || before.label || "").slice(0, 400) } : raw;
-        const v = validate(c, id, data);
+        const v = validate(c, id, data, before);
         if (v) return v.conflict ? err(res, 409, "conflict", v.conflict) : err(res, 400, "invalid_argument", v);
         putDoc(c, id, data);
         if (!exists || diffFields(before, data).length) logChange(u, exists ? "update" : "create", c, id, describeChange(c, before, data, id), before, data);
