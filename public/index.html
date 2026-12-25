@@ -3647,7 +3647,7 @@ let loadedOnce = false;
 function showOffAcct(){
   const o = window.__offline, n = o.queue.length;
   $("#offAcctBtn").textContent = o.cfg ? "Turn off on this device" : "Turn on";
-  $("#offAcctText").textContent = !o.cfg ? "Open the app without a connection, unlocked with your fingerprint, face or screen lock. Keeps the inventory and detector layouts on this device, encrypted. Photos you add offline upload later."
+  $("#offAcctText").textContent = !o.cfg ? "Open the app without a connection, unlocked with Face ID. Keeps the inventory and detector layouts on this device, encrypted. Photos you add offline upload later."
     : !o.mine ? "On for another account, which still has photos waiting here. Turning it off deletes them."
     : !o.unlocked ? "On, but not unlocked this time. Close and reopen the app to unlock it."
     : `On. ${plural(o.docCount,"detector layout")} saved.${n ? ` ${plural(n,"photo")} waiting to upload.` : ""}${o.savedAt ? ` Last updated ${fmtTime(o.savedAt)}.` : ""}`;
@@ -3660,7 +3660,7 @@ async function turnOnOffline(errEl){
     await o.enroll(window.__session()); toast("Offline access is on"); return true;
   }catch(ex){
     const why = await o.canEnroll().catch(()=>"");
-    errEl.textContent = why || (ex?.name==="NotAllowedError" ? "Not set up. Try again and confirm with your fingerprint, face or screen lock." : ex?.message || "Couldn't turn on offline access.");
+    errEl.textContent = why || (ex?.name==="NotAllowedError" ? "Not set up. Try again and confirm with Face ID." : ex?.message || "Couldn't turn on offline access.");
   }
 }
 $("#offAcctBtn").onclick = async ()=>{
@@ -3676,7 +3676,7 @@ function showOffBar(){
   if(off) text = `Offline, view only. Last updated ${fmtTime(o.savedAt) || "earlier"}.${q.length ? ` ${plural(q.length,"photo")} waiting to upload.` : " You can still add photos."}`;
   else if(o.flushing) text = `Uploading ${plural(q.length,"photo")} added offline…`;
   else if(q.length) text = `${plural(q.length,"photo")} waiting to upload.${moved ? ` ${moved} belong${moved===1?"s":""} to an intersection that was renamed or removed.` : ""}${bad ? ` ${bad} ${bad===1?"was":"were"} not accepted.` : ""}`;
-  else if(!o.cfg && loadedOnce && window.__session() && window.isSecureContext && matchMedia("(display-mode: standalone)").matches && !localStorage.getItem("traffic-ip-offline-asked")) { text = "Use Traffic-IP without a connection? It unlocks with your fingerprint, face or screen lock."; btn = "Turn on"; }
+  else if(!o.cfg && loadedOnce && window.__session() && window.isSecureContext && matchMedia("(display-mode: standalone)").matches && !localStorage.getItem("traffic-ip-offline-asked")) { text = "Use Traffic-IP without a connection? It unlocks with Face ID."; btn = "Turn on"; }
   if(!off && q.length && !o.flushing) btn = "Review";
   $("#offBar").classList.toggle("hidden", !text); $("#offBarText").textContent = text;
   $("#offBarBtn").classList.toggle("hidden", !btn); $("#offBarBtn").textContent = btn;

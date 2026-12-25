@@ -1,5 +1,5 @@
 // Offline access for the installed app (optional, turned on per device under Account).
-// A passkey on the device (Face ID, fingerprint or screen lock) produces the encryption key through the WebAuthn PRF
+// A passkey on the device (Face ID) produces the encryption key through the WebAuthn PRF
 // extension. The key is never stored, so what's kept on the device can't be read without unlocking it.
 // Kept: the inventory, documents labeled "detector-layout", and photos waiting to be uploaded. Other photos are never kept.
 (function () {
@@ -49,7 +49,7 @@
   }
 
   /* ---------- passkey ---------- */
-  const NO_PRF = "This device or browser can't protect an offline copy with your fingerprint or face, so nothing was saved. It needs a recent version of iOS, Android or Chrome.";
+  const NO_PRF = "This device or browser can't protect an offline copy with Face ID, so nothing was saved. It needs a recent version of iOS.";
   async function askKey(c, signal) {
     const cred = await navigator.credentials.get({ signal, publicKey: {
       challenge: rand(32), rpId: location.hostname, userVerification: "required", timeout: 60000,
@@ -63,7 +63,7 @@
   async function canEnroll() {
     if (!window.isSecureContext) return "Offline access needs the secure (https) address of this app.";
     if (!window.PublicKeyCredential || !window.indexedDB || !navigator.serviceWorker) return NO_PRF;
-    if (!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false))) return "Set up Face ID, a fingerprint or a screen lock on this device first.";
+    if (!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false))) return "Set up Face ID on this device first.";
     const caps = await PublicKeyCredential.getClientCapabilities?.().catch(() => null);
     return caps && caps["extension:prf"] === false ? NO_PRF : "";
   }
@@ -100,8 +100,8 @@
         #lockScreen button{width:100%;font:inherit;font-weight:600;padding:13px;border-radius:8px;border:none;background:var(--accent,#e0a100);color:#1c2321;cursor:pointer}
         #lockScreen button.link{background:none;color:var(--muted,#666);font-weight:400;margin-top:8px}
         #lockScreen .err{color:var(--danger,#b3261e);font-size:13px;min-height:18px;margin-top:10px}
-      </style><div><img src="/icon-192.png" alt=""><h1>Traffic-IP is locked</h1><p>Use your fingerprint, face or screen lock.</p>
-        <button type="button" class="go">Unlock</button>${password ? `<button type="button" class="link">Sign in with password instead</button>` : ""}<div class="err" role="alert"></div></div>`;
+      </style><div><img src="/icon-192.png" alt=""><h1>Traffic-IP is locked</h1><p>Use Face ID to open it.</p>
+        <button type="button" class="go">Unlock with Face ID</button>${password ? `<button type="button" class="link">Sign in with password instead</button>` : ""}<div class="err" role="alert"></div></div>`;
       const go = host.querySelector(".go"), err = host.querySelector(".err");
       const finish = how => { host.remove(); resolve(how); };
       let ctl = null;

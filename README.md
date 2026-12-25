@@ -190,9 +190,9 @@ To pin a specific version, change `#main` in `docker-compose.yml` to a tag or co
 - **Print:** click **Print** on an intersection bar for a clean page with your icon and the intersection as its heading. Tick which intersection details and device columns to print; your choices are remembered.
 - Street-sign fonts load from Google Fonts when the browser is online. Without internet access the app works the same, using the system font.
 - **📍 Map** and **Pick on map** open Google Maps in the browser, which needs internet access.
-- **Offline access (optional, per device):** **⚙ → Account → Offline access → Turn on**. The app then asks for a fingerprint, face or screen lock each time it opens (and after 15 minutes in the background), and opens without a connection, view only.
+- **Offline access (optional, per device):** **⚙ → Account → Offline access → Turn on**. The app then asks for Face ID each time it opens (and after 15 minutes in the background), and opens without a connection, view only.
   - Kept on the device, encrypted: the inventory and files labeled **Detector layout**. Other photos and files are not kept. A file whose name contains "detector-layout" gets the label when uploaded; anyone who can edit intersections can set or remove it in **📎 Files**.
   - Photos can be added offline. They wait on the device, encrypted, and upload when the app is open and connected. If the intersection was renamed or removed meanwhile, the app asks where the photo goes.
-  - The key comes from a passkey (WebAuthn PRF) and is never stored. Devices without PRF support can't turn it on. It needs HTTPS.
+  - The key comes from a passkey (WebAuthn PRF) and is never stored. The phone, not the app, decides how to unlock: Face ID where it's set up, with the phone's passcode as its fallback. A web app can't require one method. Devices without PRF support can't turn it on. It needs HTTPS.
   - Signing out removes everything. Disabling an account or ending its session removes the saved copy the next time that device connects, not before.
 - `build.py` regenerates `public/index.html` from the app source if you change it.
