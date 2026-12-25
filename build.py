@@ -4,7 +4,7 @@ import pathlib, re, sys
 src = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "app-source.html").read_text()
 marker = "\n<script>\n"   # the app's single inline script block
 assert src.count(marker) == 1, "expected exactly one inline <script> block in the app source"
-out = src.replace(marker, '\n<script src="/standalone.js"></script>\n<script>\n')
+out = src.replace(marker, '\n<script src="/offline.js"></script>\n<script src="/standalone.js"></script>\n<script>\n')
 # app icon for tabs, bookmarks and "Add to Home Screen" (served by the server; follows the custom icon)
 head_tags = """<link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">

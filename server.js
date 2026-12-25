@@ -1,5 +1,5 @@
 // Traffic-IP — standalone server
-const VERSION = "26.12.11-2";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
+const VERSION = "26.12.25-1";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
 // No external dependencies: Node.js 22.5+ built-ins only (storage uses the built-in node:sqlite).
 "use strict";
 const http = require("http");
@@ -119,7 +119,7 @@ function saveUser(u) { const { _token, ...data } = u; Q.putUser.run(data.id, dat
 /* ------------------------------------------------------------------ change log
    Who changed what, and when. Kept for CHANGELOG_DAYS (default 365). Images (logos) are left out. */
 const FIELD_LABEL = { cellular: "Cellular connection", ip: "IP", port: "Port", name: "Device", type: "Type", mac: "MAC", notes: "Notes", street1: "Street 1", street2: "Street 2",
-  number: "Intersection ID", atmsId: "ATMS Station ID", atmsPort: "ATMS Port", bannerColor: "Banner color", lat: "Latitude", lon: "Longitude", range: "IP range", types: "Device types" };
+  number: "Intersection ID", atmsId: "ATMS Station ID", atmsPort: "ATMS Port", bannerColor: "Banner color", tag: "Label", lat: "Latitude", lon: "Longitude", range: "IP range", types: "Device types" };
 const SKIP_FIELDS = new Set(["created", "updated", "id"]);
 const where = d => d && (d.street1 || d.street2) ? ` at ${d.street1 || "?"} & ${d.street2 || "?"}` : "";
 const show = v => v === undefined || v === null || v === "" ? "(blank)" : Array.isArray(v) ? v.join(", ") : typeof v === "object" ? "…" : String(v).length > 60 ? String(v).slice(0, 57) + "…" : String(v);
@@ -238,6 +238,9 @@ function serveFile(req, res, file, meta, forceDownload) {
   if (req.method === "HEAD") return res.end();
   fs.createReadStream(file).pipe(res);
 }
+
+/* files with this label are kept on devices that have offline access turned on; a file named like it gets the label when uploaded */
+const LAYOUT_TAG = "detector-layout", LAYOUT_NAME = /detector[-_ ]?layout/i;
 
 /* ------------------------------------------------------------------ roles */
 const PERMS = ["devices.add","devices.edit","devices.remove","inters.add","inters.edit","inters.remove","devlist.manage","pools.manage"];
@@ -394,7 +397,7 @@ function writeAllowed(u, c, id, kind /* create|update|delete */) {
     pools: "pools.manage", deviceOptions: "devlist.manage",
   };
   if (c === "admin" || c === "members") return userRole(u) === "admin";
-  // file records are created and removed through /api/files; the only edit is moving them when an intersection is renamed
+  // file records are created and removed through /api/files; the only edits are moving them when an intersection is renamed and the detector-layout label
   if (c === "files") return kind === "update" && can(u, "inters.edit");
   if (c === "locks") return canWriteAny(u);
   const m = map[c];
@@ -472,11 +475,10 @@ function serveStatic(req, res, urlPath) {
   let decoded; try { decoded = decodeURIComponent(p); } catch { res.writeHead(400); return res.end("Bad request"); }
   const file = path.resolve(PUBLIC_DIR, "." + decoded);
   if (!file.startsWith(PUBLIC_DIR + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); return res.end("Not found"); }
-  res.writeHead(200, {
-    "Content-Type": MIME[path.extname(file)] || "application/octet-stream",
-    "Cache-Control": "no-cache",
-    ...SECURITY_HEADERS,
-  });
+  const st = fs.statSync(file), etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+  const headers = { "Content-Type": MIME[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-cache", ETag: etag, ...SECURITY_HEADERS };
+  if (String(req.headers["if-none-match"] || "").replace(/^W\//, "") === etag) { res.writeHead(304, headers); return res.end(); }
+  res.writeHead(200, headers);
   fs.createReadStream(file).pipe(res);
 }
 
@@ -655,7 +657,13 @@ const server = http.createServer(async (req, res) => {
       if (!inter) return err(res, 400, "invalid_argument", "Which intersection is this for?");
       const len = parseInt(req.headers["content-length"] || "0", 10);
       if (len > MAX_UPLOAD) return err(res, 413, "too_large", `Files can be up to ${Math.round(MAX_UPLOAD / 1048576)} MB.`);
-      const id = "f_" + crypto.randomBytes(12).toString("hex"), tmp = path.join(FILES_DIR, id + ".part");
+      // a photo sent again after a lost connection carries the same uid, so it's stored once
+      const uid = String(url.searchParams.get("uid") || "");
+      if (uid && !/^[a-f0-9]{32}$/.test(uid)) return err(res, 400, "invalid_argument", "Bad upload id.");
+      const id = "f_" + (uid ? crypto.createHash("sha256").update(u.id + "|" + uid).digest("hex").slice(0, 24) : crypto.randomBytes(12).toString("hex"));
+      const already = () => { const f = uid && getDoc("files", id); return f ? { id, ...f } : null; };
+      if (already()) { req.resume(); return send(res, 200, already()); }
+      const tmp = path.join(FILES_DIR, id + "." + crypto.randomBytes(4).toString("hex") + ".part");
       const size = await new Promise(resolve => {
         let n = 0, done = false; const out = fs.createWriteStream(tmp);
         const fail = () => { if (done) return; done = true; out.destroy(); fs.rm(tmp, { force: true }, () => {}); resolve(-1); };
@@ -667,9 +675,10 @@ const server = http.createServer(async (req, res) => {
       });
       if (size < 0) return err(res, 413, "too_large", `Files can be up to ${Math.round(MAX_UPLOAD / 1048576)} MB.`);
       if (size === 0) { fs.rmSync(tmp, { force: true }); return err(res, 400, "invalid_argument", "That file is empty."); }
+      if (already()) { fs.rmSync(tmp, { force: true }); return send(res, 200, already()); }
       fs.renameSync(tmp, path.join(FILES_DIR, id));
       const type = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase().slice(0, 100) || "application/octet-stream";
-      const meta = { inter, label, name, type, size, uploaded: new Date().toISOString(), by: u.id, byName: u.name || u.username };
+      const meta = { inter, label, name, type, size, uploaded: new Date().toISOString(), by: u.id, byName: u.name || u.username, ...(LAYOUT_NAME.test(name) ? { tag: LAYOUT_TAG } : {}) };
       putDoc("files", id, meta);
       logChange(u, "create", "files", id, `Uploaded ${/^image\//.test(type) ? "photo" : "file"} “${name}”${label ? ` to ${label}` : ""} (${fmtSize(size)})`);
       broadcast({ type: "change", coll: "files", id, data: meta });
@@ -788,6 +797,7 @@ const server = http.createServer(async (req, res) => {
         if (!writeAllowed(u, c, id, exists ? "update" : "create")) return err(res, 403, "forbidden", "Your role doesn't allow that change.");
         const raw = await readBody(req);
         const data = c === "files" ? { ...before, inter: String(raw.inter || before.inter).slice(0, 400), label: String(raw.label || before.label || "").slice(0, 400) } : raw;
+        if (c === "files" && "tag" in raw) { if (raw.tag === LAYOUT_TAG) data.tag = LAYOUT_TAG; else delete data.tag; }
         const v = validate(c, id, data, before);
         if (v) return v.conflict ? err(res, 409, "conflict", v.conflict) : err(res, 400, "invalid_argument", v);
         putDoc(c, id, data);

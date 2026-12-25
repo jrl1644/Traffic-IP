@@ -6,11 +6,14 @@
 
   /* ---------- API ---------- */
   async function api(method, url, body) {
-    const r = await fetch(url, {
-      method, credentials: "same-origin",
-      headers: { "Content-Type": "application/json", "X-Requested-With": "iid" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    let r;
+    try {
+      r = await fetch(url, {
+        method, credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-Requested-With": "iid" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch { throw { code: "unavailable", message: "No connection. Try again when you're back online.", status: 0 }; }
     let j = null; try { j = await r.json(); } catch {}
     if (!r.ok) {
       if (r.status === 401 && !/\/api\/(login|setup|me\/password)/.test(url)) { location.reload(); }
@@ -23,12 +26,40 @@
 
   /* ---------- sign-in / first-run screen ---------- */
   let session = null;
+  const off = window.__offline;
+  let offline = false;             // showing the saved copy (or lost the connection) on a device with offline access
+  // who is signed in; fails when the server can't be reached within a few seconds
+  async function askSession() {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+    try {
+      const r = await fetch("/api/session", { credentials: "same-origin", signal: ctl.signal });
+      if (!r.ok) throw new Error("unreachable");
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
   const ready = (async () => {
-    let s;
-    for (;;) {
-      try { s = await api("GET", "/api/session"); break; }
-      catch { await new Promise(r => setTimeout(r, 2000)); }
+    await null;                    // let the rest of this file finish setting up
+    const saved = await off.init({ cache, session: () => session });
+    let s = null;
+    if (saved) {
+      const first = askSession().catch(() => null), asked = Date.now();
+      const how = await off.lock({ password: () => api("POST", "/api/logout") });
+      if (how === "unlocked") s = Date.now() - asked < 20000 ? await first : await askSession().catch(() => null);
+      if (!s && how === "unlocked") {
+        const copy = await off.loadSnapshot().catch(e => { console.warn("saved copy:", e); return null; });
+        if (copy) {
+          for (const [c, m] of Object.entries(copy.colls)) { cache[c] = m; loaded[c] = Promise.resolve(); }
+          session = copy.session; offline = true; off.setOnline(false); probeSoon(3000);
+          return;
+        }
+      }
     }
+    while (!s) {
+      try { s = await askSession(); }
+      catch { waiting(); await new Promise(r => setTimeout(r, 2000)); }
+    }
+    // signed out, expired or disabled: remove the saved inventory (photos still waiting stay, encrypted, for the next sign-in)
+    if (saved && !s.user) await off.forget();
     let typed = "";
     if (!s.user) {
       typed = await new Promise(resolve => showAuth(s.needsSetup, resolve));
@@ -40,7 +71,32 @@
       s = await api("GET", "/api/session");
     }
     session = s.user;
+    if (session) { await off.attach(session); off.setOnline(true); }
   })();
+  const waiting = () => { const el = document.getElementById("status"); if (el) { el.style.display = ""; el.textContent = "No connection. Traffic-IP opens as soon as it's back."; } };
+
+  /* ---------- losing and regaining the connection (only on devices with offline access) ---------- */
+  let probeTimer = 0, misses = 0;
+  function probeSoon(ms) { clearTimeout(probeTimer); probeTimer = setTimeout(probe, ms); }
+  async function probe() {
+    let s;
+    try { s = await askSession(); }
+    catch {
+      if (!offline && off.active() && ++misses >= 2) { offline = true; off.setOnline(false); }
+      if (offline || off.active()) probeSoon(offline ? 10000 : 3000);
+      return;
+    }
+    misses = 0;
+    if (!offline) return;
+    // signed out, another account or another role since: start over
+    if (!s.user || s.user.mustChange || s.user.id !== session.id || s.user.role !== session.role) return location.reload();
+    connect();                     // first, so no change slips in between
+    try { await Promise.all(Object.keys(cache).map(reload)); } catch { es.close(); es = null; return probeSoon(5000); }
+    session = s.user; offline = false; off.setOnline(true);
+  }
+  window.addEventListener("online", () => { if (offline) probeSoon(0); });
+  window.addEventListener("offline", () => { if (!offline && off.active()) probeSoon(0); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && offline) probeSoon(0); });
 
   /* ---------- shared look of the sign-in and new-password screens ---------- */
   const AUTH_CSS = `<style>
@@ -143,19 +199,28 @@
     return { docs, size: docs.length, empty: !docs.length, docChanges: () => docs.map((doc, i) => ({ type: "added", doc, oldIndex: -1, newIndex: i })), metadata: { fromCache: false, hasPendingWrites: false } };
   };
   function load(c) {
-    return (loaded[c] ||= api("GET", `/api/data/${encodeURIComponent(c)}`).then(rows => { cache[c] = new Map(rows.map(r => [r.id, r.data])); }));
+    return (loaded[c] ||= api("GET", `/api/data/${encodeURIComponent(c)}`).then(rows => { cache[c] = new Map(rows.map(r => [r.id, r.data])); off.changed(c); }));
+  }
+  // fetch a collection again and redraw what shows it; the old data stays if that fails
+  async function reload(c) {
+    const old = loaded[c]; delete loaded[c];
+    try { await load(c); } catch (e) { loaded[c] = old || Promise.resolve(); throw e; }
+    (colSubs[c] || []).forEach(fn => fn(mkSnap(c)));
+    Object.keys(docSubs).filter(k => k.startsWith(c + "/")).forEach(k => { const id = k.slice(c.length + 1); docSubs[k].forEach(fn => fn(mkDoc(id, cache[c].get(id)))); });
   }
   function apply(c, id, data) {
     if (!cache[c]) return;
     // the server echoes our own saves back: skip a change that's already in place, so the page isn't redrawn twice
     if (data === null ? !cache[c].has(id) : JSON.stringify(cache[c].get(id)) === JSON.stringify(data)) return;
     if (data === null) cache[c].delete(id); else cache[c].set(id, data);
+    off.changed(c);
     (colSubs[c] || []).forEach(fn => fn(mkSnap(c)));
     (docSubs[c + "/" + id] || []).forEach(fn => fn(mkDoc(id, data)));
   }
   // one live stream for everything
   let es = null;
   function connect() {
+    if (es) es.close();
     es = new EventSource("/api/events");
     es.onmessage = ev => {
       let m; try { m = JSON.parse(ev.data); } catch { return; }
@@ -165,13 +230,14 @@
       if (m.type === "ping") window.dispatchEvent(new CustomEvent("iid-ping", { detail: m }));
     };
     es.onerror = () => {
+      if (off.active() && !offline) probeSoon(1000);
       // the server refused the stream (signed out, expired or access removed): show sign-in, or reconnect if still signed in
       if (es.readyState === EventSource.CLOSED) {
         setTimeout(() => fetch("/api/session", { credentials: "same-origin" }).then(r => r.json()).then(s => { if (!s.user || s.user.mustChange) location.reload(); else connect(); }).catch(() => setTimeout(connect, 5000)), 1000);
         return;
       }
       // after a reconnect, refresh everything we've loaded in case we missed changes
-      es.addEventListener("open", () => Object.keys(cache).forEach(c => { delete loaded[c]; load(c).then(() => { (colSubs[c] || []).forEach(fn => fn(mkSnap(c))); Object.keys(docSubs).filter(k => k.startsWith(c + "/")).forEach(k => { const id = k.slice(c.length + 1); docSubs[k].forEach(fn => fn(mkDoc(id, cache[c].get(id)))); }); }); }), { once: true });
+      es.addEventListener("open", () => Object.keys(cache).forEach(c => reload(c).catch(() => {})), { once: true });
     };
   }
 
@@ -226,7 +292,7 @@
   window.claude = {
     use: async name => {
       await ready;
-      if (!es) connect();
+      if (!es && !offline) connect();
       return name === "db" ? db : name === "user" ? user : null;
     },
   };

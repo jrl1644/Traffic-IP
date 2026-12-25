@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Traffic-IP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root{
     --bg:#f4f5f2; --panel:#ffffff; --ink:#1c2321; --muted:#66706c; --line:#dfe3df;
@@ -236,6 +236,10 @@
   body.mobile .dropzone > div:first-child{display:none}
   .fhead{font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:14px 0 8px}
   .fhead span{font-weight:500;margin-left:4px}
+  .offbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:8px;background:var(--chip);border-left:4px solid var(--accent);margin-bottom:14px;font-size:14px}
+  .offbar span{flex:1;min-width:200px}
+  .ltag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;background:var(--sign);color:#fff;margin-left:6px;white-space:nowrap}
+  .qrow img{width:64px;height:48px;object-fit:cover;border-radius:6px;background:var(--line);flex:none}
   .photogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
   .pthumb{display:flex;flex-direction:column;gap:4px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--chip);overflow:hidden;cursor:zoom-in;color:var(--ink);font:inherit;text-align:left}
   .pthumb img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--line)}
@@ -459,6 +463,7 @@
 </header>
 
 <main>
+  <div id="offBar" class="offbar hidden" role="status"><span id="offBarText"></span><button type="button" class="btn" id="offBarBtn"></button><button type="button" class="btn ghost" id="offBarNo">Not now</button></div>
   <div id="status" class="notice">Loading inventory…</div>
 
   <div class="intersearch">
@@ -825,6 +830,12 @@
     <label class="f" style="margin-top:10px">New password <span class="hint">at least 8 characters</span><input name="password" type="password" autocomplete="new-password"></label>
     <label class="f" style="margin-top:10px">Confirm new password<input name="confirm" type="password" autocomplete="new-password"></label>
     <div class="ferr" id="myAcctErr"></div>
+    <div class="saOnly" id="offAcct" style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
+      <b>Offline access on this device</b>
+      <p class="hint" id="offAcctText" style="font-size:14px;margin:4px 0 10px"></p>
+      <button type="button" class="btn" id="offAcctBtn"></button>
+      <div class="ferr" id="offAcctErr"></div>
+    </div>
     <div class="actions">
       <button type="button" class="btn ghost del" id="signOut" style="margin-right:auto">Sign out</button>
       <button type="button" class="btn" id="closeMyAcct">Close</button>
@@ -845,6 +856,15 @@
   </div>
 </div>
 
+<!-- Photos taken offline, waiting to upload -->
+<div class="scrim" id="queueScrim">
+  <div class="modal" style="max-width:560px">
+    <h2>Photos waiting to upload</h2>
+    <div id="queueList"></div>
+    <div class="actions"><button type="button" class="btn" id="queueClose">Done</button><button type="button" class="btn primary" id="queueRetry">Try now</button></div>
+  </div>
+</div>
+
 <!-- Photos & files of one intersection -->
 <div class="scrim" id="filesScrim">
   <div class="modal" style="max-width:780px">
@@ -859,6 +879,7 @@
     </div>
     <div class="hint" id="filesNoUpload" style="font-size:14px">Your role can view these but not upload.</div>
     <div class="hint" id="filesStatus" style="margin:8px 0;min-height:18px"></div>
+    <div id="filesQueue"></div>
     <div id="filesPhotos"></div>
     <div id="filesDocs"></div>
     <div class="noDev hidden" id="filesEmpty" style="padding:6px 0">No photos or files yet.</div>
@@ -875,6 +896,7 @@
       <span style="display:flex;gap:6px;flex-wrap:wrap">
         <a class="btn" id="photoOpen" target="_blank" rel="noopener">Full size</a>
         <a class="btn" id="photoDl">Download</a>
+        <button type="button" class="btn saOnly" id="photoLayout"></button>
         <button type="button" class="btn del" id="photoDel">Delete</button>
         <button type="button" class="btn primary" id="photoClose">Close</button>
       </span>
@@ -943,7 +965,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.11-2";
+const APP_VERSION = "26.12.25-1";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -978,7 +1000,9 @@ function myRole(){
   const r = (me.id && members.get(me.id)?.role) || roleCfg.defaultRole || "viewer";
   return roleCfg.roles[r] ? r : "viewer";
 }
-function can(perm){
+const offline = () => !!window.__offline?.viewOnly();      // no connection: the saved copy can be viewed, not changed
+function can(perm){ return !offline() && allowed(perm); }
+function allowed(perm){
   if(perm==="admin.menu") return myRole()==="admin";
   if(!shareWrite) return false;                            // claude.ai sharing: view-only
   if(!me.isOwner && !rolesLoaded) return false;             // wait for roles before offering changes
@@ -2441,7 +2465,7 @@ async function saveRoleCfg(patch){
   await db.doc("admin/config").set({...cur, ...patch, updated:new Date().toISOString()});
 }
 const roleOptions = sel => ROLE_ORDER.map(r=>`<option value="${r}" ${r===sel?"selected":""}>${esc(roleCfg.roles[r].label)}</option>`).join("");
-const canManage = () => me.isOwner || me.canEdit || (window.__STANDALONE && myRole()==="admin");
+const canManage = () => !offline() && (me.isOwner || me.canEdit || (window.__STANDALONE && myRole()==="admin"));
 let adminTab = "people";
 function setTab(t){
   adminTab = t;
@@ -3191,11 +3215,11 @@ function fileIcon(f){
 }
 function canUploadFiles(){
   if(!db || !shareWrite) return false;
-  if(window.__STANDALONE) return can("inters.edit") || can("devices.add") || can("devices.edit");
+  if(window.__STANDALONE) return allowed("inters.edit") || allowed("devices.add") || allowed("devices.edit");   // offline too: photos wait on the device
   return !!assetsNS;
 }
 function canDeleteFile(f){
-  if(!db || !shareWrite) return false;
+  if(!db || !shareWrite || offline()) return false;
   if(window.__STANDALONE) return myRole()==="admin" || me.isOwner || f.by===me.id;
   return !!assetsNS && (canManage() || f.by===me.id);
 }
@@ -3218,17 +3242,48 @@ function renderFiles(){
   const list = filesMap.get(filesInter) || [], up = canUploadFiles();
   $("#filesUpload").classList.toggle("hidden", !up);
   $("#filesNoUpload").classList.toggle("hidden", up || !!list.length);
-  const photos = list.filter(isPhoto), docs = list.filter(f=>!isPhoto(f));
+  const off = offline(), here = f => !off || window.__offline.hasDoc(f.id);      // offline: only detector layouts are on the device
+  const photos = list.filter(f=>isPhoto(f) && here(f)), docs = list.filter(f=>!isPhoto(f));
+  const missing = list.filter(f=>isPhoto(f) && !here(f)).length;
   photoList = photos;
+  renderQueue();
   const by = f => [fmtBytes(f.size), f.byName ? "by "+f.byName : "", f.uploaded ? fmtDate(f.uploaded) : ""].filter(Boolean).join(" · ");
   $("#filesPhotos").innerHTML = photos.length ? `<div class="fhead">Photos <span>${photos.length}</span></div><div class="photogrid">${photos.map((f,n)=>`
-    <button type="button" class="pthumb" data-photo="${n}" title="${esc(f.name)} — ${esc(by(f))}"><img loading="lazy" alt="${esc(f.name)}" src="${esc(fileUrl(f))}"><span>${esc(f.name)}</span></button>`).join("")}</div>` : "";
+    <button type="button" class="pthumb" data-photo="${n}" title="${esc(f.name)} — ${esc(by(f))}"><img loading="lazy" alt="${esc(f.name)}" ${off ? `data-offimg="${esc(f.id)}"` : `src="${esc(fileUrl(f))}"`}><span>${isLayout(f) ? "📐 " : ""}${esc(f.name)}</span></button>`).join("")}</div>` : "";
+  if(missing) $("#filesPhotos").insertAdjacentHTML("beforeend", `<div class="hint" style="margin:8px 0;font-size:14px">${missing} photo${missing===1?" isn't":"s aren't"} kept offline. ${missing===1?"It shows":"They show"} again when you're connected.</div>`);
+  $("#filesPhotos").querySelectorAll("[data-offimg]").forEach(async el=>{ const f = list.find(x=>x.id===el.dataset.offimg); try{ el.src = await window.__offline.docUrl(f.id, f.type); }catch{} });
   $("#filesDocs").innerHTML = docs.length ? `<div class="fhead">Documents &amp; files <span>${docs.length}</span></div><div class="filelist">${docs.map(f=>`
-    <div class="frow"><span class="ficon">${fileIcon(f)}</span><span class="fname"><a href="${esc(fileUrl(f))}" target="_blank" rel="noopener">${esc(f.name)}</a><small>${esc(by(f))}</small></span>
-      <a class="btn ghost" href="${esc(fileUrl(f, true))}" ${window.__STANDALONE ? `download="${esc(f.name)}"` : `target="_blank" rel="noopener"`}>Download</a>
+    <div class="frow"><span class="ficon">${fileIcon(f)}</span><span class="fname">${off ? `<b style="font-weight:500">${esc(f.name)}</b>` : `<a href="${esc(fileUrl(f))}" target="_blank" rel="noopener">${esc(f.name)}</a>`}${isLayout(f) ? `<span class="ltag">Detector layout</span>` : ""}<small>${esc(by(f))}${off && !here(f) ? " · not kept offline" : ""}</small></span>
+      ${off ? (here(f) ? `<button type="button" class="btn ghost" data-offopen="${esc(f.id)}">Open</button>` : "") : `<a class="btn ghost" href="${esc(fileUrl(f, true))}" ${window.__STANDALONE ? `download="${esc(f.name)}"` : `target="_blank" rel="noopener"`}>Download</a>`}
+      ${window.__STANDALONE && can("inters.edit") ? `<button type="button" class="btn ghost" data-layout="${esc(f.id)}">${isLayout(f) ? "Remove layout label" : "Label as detector layout"}</button>` : ""}
       ${canDeleteFile(f) ? `<button type="button" class="btn ghost del" data-delfile="${esc(f.id)}">Delete</button>` : ""}</div>`).join("")}</div>` : "";
   $("#filesEmpty").classList.toggle("hidden", !!list.length);
 }
+/* the "detector-layout" label: these files are kept on devices with offline access */
+const isLayout = f => f.tag==="detector-layout";
+async function toggleLayout(id){
+  const f = fileDocs.find(x=>x.id===id); if(!f) return;
+  const {id:_, ...rest} = f, on = !isLayout(f);
+  try{ await db.collection("files").doc(id).set({...rest, tag:on ? "detector-layout" : ""}); toast(on ? "Labeled as detector layout" : "Label removed"); }
+  catch(ex){ toast(writeError(ex)); }
+}
+async function openOffline(id){
+  const f = fileDocs.find(x=>x.id===id); if(!f) return;
+  try{ const a = document.createElement("a"); a.href = await window.__offline.docUrl(f.id, f.type); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
+  catch{ toast("That file couldn't be opened."); }
+}
+/* photos taken without a connection, waiting on this device */
+function renderQueue(){
+  const el = $("#filesQueue"), q = (window.__offline?.active() ? window.__offline.queue : []).filter(x=>x.inter===filesInter);
+  el.innerHTML = q.length ? `<div class="fhead">Waiting to upload <span>${q.length}</span></div><div class="filelist">${q.map(x=>queueRow(x)).join("")}</div>` : "";
+  fillQueue(el);
+}
+const queueRow = x => `<div class="frow qrow"><img alt="" data-qimg="${esc(x.uid)}"><span class="fname">${esc(x.name)}<small>${esc([fmtBytes(x.size), fmtDate(x.at), x.error ? "Not accepted: "+x.error : ""].filter(Boolean).join(" · "))}</small></span><button type="button" class="btn ghost del" data-qdel="${esc(x.uid)}">Discard</button></div>`;
+function fillQueue(el){ el.querySelectorAll("[data-qimg]").forEach(async i=>{ const x = window.__offline.queue.find(y=>y.uid===i.dataset.qimg); try{ i.src = await window.__offline.photoUrl(x); }catch{} }); }
+document.addEventListener("click", e=>{
+  const b = e.target.closest("[data-qdel]"); if(!b) return;
+  openConfirm("Discard photo?", "This photo is only on this device. Discarding it deletes it for good.", "Discard", async ()=>{ await window.__offline.discard(b.dataset.qdel); toast("Discarded"); });
+});
 /* claude.ai: make big photos small enough to store comfortably (the original stays on your device) */
 async function shrinkPhoto(file){
   if(window.__STANDALONE || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1.5*1048576) return file;
@@ -3241,15 +3296,15 @@ async function shrinkPhoto(file){
     return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.(png|webp)$/i, ".jpg"), {type:"image/jpeg"}) : file;
   }catch{ return file; }
 }
-function uploadToServer(file, inter, onProgress){
+function uploadToServer(file, inter, onProgress, uid){
   return new Promise((resolve, reject)=>{
     const x = new XMLHttpRequest();
-    x.open("POST", `/api/files?${new URLSearchParams({inter:inter.key, label:interLabel(inter), name:file.name})}`);
+    x.open("POST", `/api/files?${new URLSearchParams({inter:inter.key, label:interLabel(inter), name:file.name, ...(uid ? {uid} : {})})}`);
     x.setRequestHeader("X-Requested-With", "iid");
     x.setRequestHeader("Content-Type", file.type || "application/octet-stream");
     x.upload.onprogress = e => e.lengthComputable && onProgress(e.loaded / e.total);
     x.onload = () => { let j = null; try{ j = JSON.parse(x.responseText); }catch{} x.status < 300 ? resolve(j) : reject(new Error(j?.error?.message || `Upload failed (${x.status}).`)); };
-    x.onerror = () => reject(new Error("The upload was interrupted — check the connection and try again."));
+    x.onerror = () => reject(Object.assign(new Error("The upload was interrupted — check the connection and try again."), {offline:true}));
     x.send(file);
   });
 }
@@ -3257,6 +3312,7 @@ async function uploadFiles(fileList){
   const i = inters.get(filesInter); if(!i || !fileList.length) return;
   if(!canUploadFiles()) return;
   const st = $("#filesStatus"), files = [...fileList], failed = [];
+  let waiting = 0;
   st.style.color = "";
   for(let n = 0; n < files.length; n++){
     let f = files[n];
@@ -3264,7 +3320,11 @@ async function uploadFiles(fileList){
     st.textContent = label + "…";
     try{
       if(window.__STANDALONE){
-        await uploadToServer(f, i, p => st.textContent = `${label} — ${Math.round(p*100)}%`);
+        const off = window.__offline, uid = off.newUid(), photo = isPhoto(f) || /\.(jpe?g|png|hei[cf]|webp|gif)$/i.test(f.name);
+        const later = async ()=>{ if(!photo) throw new Error("Without a connection only photos can be added."); await off.addPhoto(f, i.key, interLabel(i), uid); waiting++; };
+        if(offline()) await later();
+        else try{ await uploadToServer(f, i, p => st.textContent = `${label} — ${Math.round(p*100)}%`, uid); }
+        catch(ex){ if(ex.offline && off.active() && photo) await later(); else throw ex; }
       } else {
         f = await shrinkPhoto(f);
         if(f.size > 20*1048576) throw new Error("Files can be up to 20 MB here.");
@@ -3276,9 +3336,10 @@ async function uploadFiles(fileList){
       failed.push(`${f.name}: ${!window.__STANDALONE && /type|unsupported|content/i.test(msg) ? "this kind of file can't be stored in the claude.ai version (photos, PDFs, videos and text files can) — the self-hosted version takes any file" : msg}`);
     }
   }
-  const ok = files.length - failed.length;
+  const ok = files.length - failed.length - waiting;
   st.style.color = failed.length ? "var(--danger)" : "";
-  st.textContent = failed.length ? `${ok ? `${ok} uploaded. ` : ""}Couldn't upload ${failed.join("; ")}` : `${ok} file${ok===1?"":"s"} uploaded.`;
+  const held = waiting ? `${waiting} photo${waiting===1?"":"s"} saved on this device. ${waiting===1?"It uploads":"They upload"} when you're connected and the app is open. ` : "";
+  st.textContent = held + (failed.length ? `${ok ? `${ok} uploaded. ` : ""}Couldn't upload ${failed.join("; ")}` : ok || !waiting ? `${ok} file${ok===1?"":"s"} uploaded.` : "");
   if(ok) toast(`${ok} file${ok===1?"":"s"} added to ${interLabel(i)}`);
   $("#filesInput").value = ""; $("#filesCam").value = "";
 }
@@ -3296,7 +3357,10 @@ function showPhoto(n){
   if(!photoList.length) return;
   photoIdx = (n + photoList.length) % photoList.length;
   const f = photoList[photoIdx];
-  $("#photoImg").src = fileUrl(f); $("#photoImg").alt = f.name;
+  const off = offline();
+  if(off){ $("#photoImg").src = ""; window.__offline.docUrl(f.id, f.type).then(u=>{ if(photoList[photoIdx]===f) $("#photoImg").src = u; }).catch(()=>{}); } else $("#photoImg").src = fileUrl(f);
+  $("#photoImg").alt = f.name; ["#photoOpen","#photoDl"].forEach(x=>$(x).classList.toggle("hidden", off));
+  $("#photoLayout").classList.toggle("hidden", !can("inters.edit")); $("#photoLayout").textContent = isLayout(f) ? "Remove layout label" : "Label as detector layout"; $("#photoLayout").dataset.id = f.id;
   $("#photoCap").textContent = `${f.name} · ${[fmtBytes(f.size), f.byName ? "by "+f.byName : "", f.uploaded ? fmtDate(f.uploaded) : ""].filter(Boolean).join(" · ")} · ${photoIdx+1} of ${photoList.length}`;
   $("#photoOpen").href = fileUrl(f); $("#photoDl").href = fileUrl(f, true);
   if(window.__STANDALONE) $("#photoDl").setAttribute("download", f.name); else $("#photoDl").removeAttribute("download");
@@ -3308,7 +3372,9 @@ const closePhoto = () => { $("#photoScrim").classList.remove("open"); $("#photoI
 $("#filesClose").onclick = closeFiles;
 $("#filesScrim").addEventListener("click", e=>{
   if(e.target.id==="filesScrim") return closeFiles();
-  const t = e.target.closest("[data-photo],[data-delfile]"); if(!t) return;
+  const t = e.target.closest("[data-photo],[data-delfile],[data-layout],[data-offopen]"); if(!t) return;
+  if(t.dataset.layout) return toggleLayout(t.dataset.layout);
+  if(t.dataset.offopen) return openOffline(t.dataset.offopen);
   if(t.dataset.photo) return showPhoto(+t.dataset.photo);
   if(t.dataset.delfile) return deleteFile(t.dataset.delfile);
 });
@@ -3323,6 +3389,7 @@ $("#filesCam").addEventListener("change", e=>uploadFiles(e.target.files));
 $("#photoClose").onclick = closePhoto;
 $("#photoPrev").onclick = ()=>showPhoto(photoIdx-1);
 $("#photoNext").onclick = ()=>showPhoto(photoIdx+1);
+$("#photoLayout").onclick = async e=>{ await toggleLayout(e.currentTarget.dataset.id); closePhoto(); };
 $("#photoDel").onclick = e=>deleteFile(e.currentTarget.dataset.delfile);
 $("#photoScrim").addEventListener("click", e=>{ if(e.target.id==="photoScrim" || e.target.classList.contains("photostage")) closePhoto(); });
 document.addEventListener("keydown", e=>{
@@ -3561,10 +3628,85 @@ window.addEventListener("iid-users-changed", ()=>{ if($("#adminScrim").classList
 $("#acctBtn").onclick = ()=>{
   $("#myAcctForm").reset(); $("#myAcctErr").textContent = "";
   $("#myAcctWho").textContent = `Signed in as ${me.name || me.username}${me.name && me.username ? " ("+me.username+")" : ""} · ${roleCfg.roles[myRole()].label}`;
+  showOffAcct(); $("#offAcctErr").textContent = "";
   $("#myAcctScrim").classList.add("open");
 };
+/* ---------- offline access (optional, per device; see offline.js) ---------- */
+const plural = (n, w) => `${n} ${w}${n===1?"":"s"}`;
+const fmtTime = v => v ? new Date(v).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) : "";
+let loadedOnce = false;
+function showOffAcct(){
+  const o = window.__offline, n = o.queue.length;
+  $("#offAcctBtn").textContent = o.cfg ? "Turn off on this device" : "Turn on";
+  $("#offAcctText").textContent = !o.cfg ? "Open the app without a connection, unlocked with your fingerprint, face or screen lock. Keeps the inventory and detector layouts on this device, encrypted. Photos you add offline upload later."
+    : !o.mine ? "On for another account, which still has photos waiting here. Turning it off deletes them."
+    : !o.unlocked ? "On, but not unlocked this time. Close and reopen the app to unlock it."
+    : `On. ${plural(o.docCount,"detector layout")} saved.${n ? ` ${plural(n,"photo")} waiting to upload.` : ""}${o.savedAt ? ` Last updated ${fmtTime(o.savedAt)}.` : ""}`;
+  $("#signOut").classList.toggle("hidden", offline());      // signing out has to reach the server
+}
+async function turnOnOffline(errEl){
+  const o = window.__offline;
+  try{
+    if(!window.__session()) return;
+    await o.enroll(window.__session()); toast("Offline access is on"); return true;
+  }catch(ex){
+    const why = await o.canEnroll().catch(()=>"");
+    errEl.textContent = why || (ex?.name==="NotAllowedError" ? "Not set up. Try again and confirm with your fingerprint, face or screen lock." : ex?.message || "Couldn't turn on offline access.");
+  }
+}
+$("#offAcctBtn").onclick = async ()=>{
+  const o = window.__offline, n = o.queue.length; $("#offAcctErr").textContent = "";
+  if(!o.cfg){ $("#offAcctBtn").disabled = true; await turnOnOffline($("#offAcctErr")); $("#offAcctBtn").disabled = false; return showOffAcct(); }
+  const lose = !o.unlocked || !o.mine ? "Any photos still waiting to upload are deleted." : n ? `<b>${plural(n,"photo")} not uploaded yet will be deleted.</b>` : "";
+  openConfirm("Turn off offline access?", `The saved inventory and layouts are removed from this device. ${lose}`, "Turn off", async ()=>{ await o.turnOff(); toast("Offline access is off"); if(!navigator.onLine) location.reload(); });
+};
+function showOffBar(){
+  const o = window.__offline; if(!o) return;
+  const off = offline(), q = o.active() ? o.queue : [], moved = q.filter(x=>x.moved).length, bad = q.filter(x=>x.error).length;
+  let text = "", btn = "";
+  if(off) text = `Offline, view only. Last updated ${fmtTime(o.savedAt) || "earlier"}.${q.length ? ` ${plural(q.length,"photo")} waiting to upload.` : " You can still add photos."}`;
+  else if(o.flushing) text = `Uploading ${plural(q.length,"photo")} added offline…`;
+  else if(q.length) text = `${plural(q.length,"photo")} waiting to upload.${moved ? ` ${moved} belong${moved===1?"s":""} to an intersection that was renamed or removed.` : ""}${bad ? ` ${bad} ${bad===1?"was":"were"} not accepted.` : ""}`;
+  else if(!o.cfg && loadedOnce && window.__session() && window.isSecureContext && matchMedia("(display-mode: standalone)").matches && !localStorage.getItem("traffic-ip-offline-asked")) { text = "Use Traffic-IP without a connection? It unlocks with your fingerprint, face or screen lock."; btn = "Turn on"; }
+  if(!off && q.length && !o.flushing) btn = "Review";
+  $("#offBar").classList.toggle("hidden", !text); $("#offBarText").textContent = text;
+  $("#offBarBtn").classList.toggle("hidden", !btn); $("#offBarBtn").textContent = btn;
+  $("#offBarNo").classList.toggle("hidden", btn!=="Turn on");
+}
+$("#offBarNo").onclick = ()=>{ localStorage.setItem("traffic-ip-offline-asked","1"); showOffBar(); };
+$("#offBarBtn").onclick = async ()=>{
+  if($("#offBarBtn").textContent==="Turn on"){ const ok = await turnOnOffline($("#offBarText")); if(ok) showOffBar(); return; }
+  renderQueueAll(); $("#queueScrim").classList.add("open");
+};
+/* every waiting photo; those whose intersection is gone get a new one picked */
+function renderQueueAll(){
+  const q = window.__offline.queue, opts = [...inters.values()].map(i=>[i.key, interLabel(i)]).sort((a,b)=>a[1].localeCompare(b[1], undefined, {numeric:true}));
+  $("#queueList").innerHTML = q.length ? `<div class="filelist">${q.map(x=>queueRow(x) + `<div class="frow"><span class="fname"><small>${x.moved ? "Was at" : "At"} ${esc(x.label)}</small>${x.moved ? `<select data-qmove="${esc(x.uid)}"><option value="">Choose its intersection…</option>${opts.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join("")}</select>` : ""}</span></div>`).join("")}</div>` : `<p class="hint">Nothing is waiting.</p>`;
+  fillQueue($("#queueList"));
+}
+$("#queueList").addEventListener("change", async e=>{ const s = e.target.closest("[data-qmove]"), i = s && inters.get(s.value); if(!i) return; await window.__offline.move(s.dataset.qmove, i.key, interLabel(i)); sendQueue(); });
+$("#queueClose").onclick = ()=>$("#queueScrim").classList.remove("open");
+$("#queueRetry").onclick = ()=>sendQueue();
+async function sendQueue(){
+  const o = window.__offline; if(!o || !loadedOnce || offline() || !o.active() || !o.queue.length) return;
+  const n = await o.flush(k=>inters.has(k)); if(n) toast(`${plural(n,"photo")} uploaded`);
+}
+setInterval(sendQueue, 60000);
+let wasOffline = null;
+window.addEventListener("iid-offline", ()=>{
+  showOffBar();
+  if($("#myAcctScrim").classList.contains("open")) showOffAcct();
+  if($("#queueScrim").classList.contains("open") && !$("#queueList").contains(document.activeElement)) renderQueueAll();
+  if($("#filesScrim").classList.contains("open")) renderFiles();
+  if(wasOffline !== offline()){ wasOffline = offline(); applyWriteMode(); update(); if(!wasOffline) setTimeout(sendQueue, 500); }
+});
 $("#closeMyAcct").onclick = ()=>$("#myAcctScrim").classList.remove("open");
-$("#signOut").onclick = async ()=>{ try{ await window.__api("POST","/api/logout"); }catch{} location.reload(); };
+$("#signOut").onclick = ()=>{
+  const o = window.__offline, n = o.queue.length;
+  const go = async ()=>{ await window.__api("POST","/api/logout"); if(o.cfg && o.mine) await o.turnOff(); location.reload(); };
+  if(!o.cfg || !o.mine) return go().catch(ex=>{ $("#myAcctErr").textContent = ex.message; });
+  openConfirm("Sign out?", `This also turns off offline access and removes the saved copy from this device.${n || !o.unlocked ? ` <b>${n ? plural(n,"photo")+" not uploaded yet" : "Any photos still waiting to upload"} will be deleted.</b>` : ""}`, "Sign out", go);
+};
 $("#myAcctForm").addEventListener("submit", async e=>{
   e.preventDefault();
   const v = Object.fromEntries(new FormData(e.target)), err = $("#myAcctErr");
@@ -3747,7 +3889,7 @@ update();
   }, ()=>{});
   let gotDev=false, gotInt=false, gotPool=false, gotOpt=false;
   const timer = setTimeout(()=>setStatus(inters.size ? "Showing saved data — it may be out of date while reconnecting." : "Can't reach the inventory yet — still trying…", true), 10000);
-  const settle = ()=>{ if(gotDev && gotInt && gotPool && gotOpt){ clearTimeout(timer); setStatus(""); if(!settle.done){ settle.done = true; setTimeout(maybeAskTheme, 300); } } };
+  const settle = ()=>{ if(gotDev && gotInt && gotPool && gotOpt){ clearTimeout(timer); setStatus(""); if(!settle.done){ settle.done = true; loadedOnce = true; showOffBar(); setTimeout(sendQueue, 500); setTimeout(maybeAskTheme, 300); } } };
   const onErr = ()=>{ clearTimeout(timer); setStatus("The inventory couldn't be loaded. Reload the page to try again.", true); };
   db.collection("devices").onSnapshot(snap=>{
     devices = snap.docs.map(s=>({id:s.id, ...s.data()}));
