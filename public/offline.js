@@ -60,6 +60,12 @@
     if (!out) throw new Error(NO_PRF);
     return toKey(out);
   }
+  // Chrome on iPhone/iPad keeps passkeys in the Google account and needs a connection to use them (Android keeps them on the phone)
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const GOOGLE = "ea9b8d664d011d213ce4b6b48cb575d4";
+  function madeBy(cred) {
+    try { return Array.from(new Uint8Array(cred.response.getAuthenticatorData()).slice(37, 53), b => b.toString(16).padStart(2, "0")).join(""); } catch { return ""; }
+  }
   async function canEnroll() {
     if (!window.isSecureContext) return "Offline access needs the secure (https) address of this app.";
     if (!window.PublicKeyCredential || !window.indexedDB || !navigator.serviceWorker) return NO_PRF;
@@ -76,6 +82,10 @@
       authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "preferred", userVerification: "required" },
       extensions: { prf: { eval: { first: salt } } },
     } });
+    if (IOS && madeBy(cred) === GOOGLE) {
+      PublicKeyCredential.signalUnknownCredential?.({ rpId: location.hostname, credentialId: b64(cred.rawId).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") })?.catch?.(() => {});
+      throw new Error("That passkey was saved in Chrome, which can't unlock the app without a connection. Tap Turn on again and choose Passwords instead of Chrome.");
+    }
     const ext = cred.getClientExtensionResults().prf, next = { cred: b64(cred.rawId), salt: b64(salt), userId: user.id };
     if (ext?.enabled === false) throw new Error(NO_PRF);
     const k = ext?.results?.first ? await toKey(ext.results.first) : await askKey(next);   // some devices only answer on a second prompt
@@ -109,7 +119,7 @@
         ctl?.abort(); const my = ctl = new AbortController();     // tapping the button replaces a prompt that never showed
         err.textContent = "";
         try { key = await askKey(cfg, my.signal); await loadIndex(); finish("unlocked"); }
-        catch (ex) { if (!quiet && my === ctl) err.textContent = ex?.name === "NotAllowedError" ? "Not unlocked. Try again." : ex?.message || "Couldn't unlock."; }
+        catch (ex) { if (!quiet && my === ctl) err.textContent = ex?.name === "NotAllowedError" ? "Not unlocked. Try again." + (IOS && !navigator.onLine ? " If the passkey was saved in Chrome, it only works with a connection: once you're online, turn offline access off and on again under Account, and choose Passwords." : "") : ex?.message || "Couldn't unlock."; }
       };
       go.onclick = () => tryUnlock(false);
       const link = host.querySelector(".link");
@@ -181,7 +191,7 @@
   const docUrl = (id, type) => blobUrl(id, async () => new Blob([await dec("d:" + id, await get("docs", id))], { type: type || "application/octet-stream" }));
 
   /* ---------- photos waiting to be uploaded ---------- */
-  let items = [], flushing = false;      // items: [{uid, inter, label, name, type, size, at, error?, moved?}]
+  let items = [], flushing = false;      // items: [{uid, inter, label, name, type, size, at, draft?, error?, moved?}]; draft: taken, but not saved to the intersection yet
   async function loadIndex() {
     docIds.clear(); (await keys("docs")).forEach(k => docIds.add(k));
     items = [];
@@ -189,9 +199,9 @@
     items.sort((a, b) => a.at.localeCompare(b.at));
   }
   async function saveMeta(it) { const r = await get("queue", it.uid); if (r) await put("queue", it.uid, { ...r, meta: await encJson("q:" + it.uid, it) }); }
-  async function addPhoto(file, inter, label, uid) {
+  async function addPhoto(file, inter, label, uid, draft) {
     if (!active()) throw new Error("Offline access isn't on.");
-    const it = { uid, inter, label, name: file.name || "photo.jpg", type: file.type || "image/jpeg", size: file.size, at: new Date().toISOString() };
+    const it = { uid, inter, label, name: file.name || "photo.jpg", type: file.type || "image/jpeg", size: file.size, at: new Date().toISOString(), ...(draft ? { draft: true } : {}) };
     try { await put("queue", uid, { meta: await encJson("q:" + uid, it), data: await enc("p:" + uid, await file.arrayBuffer()) }); }
     catch (e) { throw new Error(e?.name === "QuotaExceededError" ? "This device is out of storage space." : "The photo couldn't be saved on this device."); }
     items.push(it); fire();
@@ -199,14 +209,16 @@
   const photoBytes = async uid => dec("p:" + uid, (await get("queue", uid)).data);
   const photoUrl = it => blobUrl(it.uid, async () => new Blob([await photoBytes(it.uid)], { type: it.type }));
   async function discard(uid) { await del("queue", uid); items = items.filter(x => x.uid !== uid); dropUrl(uid); fire(); }
+  async function commit(uids) { for (const it of items) if (it.draft && uids.includes(it.uid)) { delete it.draft; await saveMeta(it); } fire(); }
   async function move(uid, inter, label) { const it = items.find(x => x.uid === uid); if (!it) return; Object.assign(it, { inter, label }); delete it.moved; delete it.error; await saveMeta(it); fire(); }
   // hasInter: is the intersection still there? (it may have been renamed or removed meanwhile)
   async function flush(hasInter) {
-    if (flushing || !active() || !online || !items.length) return 0;
+    if (flushing || !active() || !online || !items.some(x => !x.draft)) return 0;
     flushing = true; let sent = 0; fire();
     try {
       for (const it of [...items]) {
         if (!active() || !online) break;
+        if (it.draft) continue;
         if (!hasInter(it.inter)) { if (!it.moved) { it.moved = true; await saveMeta(it); } continue; }
         delete it.moved;
         const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 300000);
@@ -236,7 +248,7 @@
   }
 
   window.__offline = {
-    LAYOUT, canEnroll, enroll, lock, loadSnapshot, changed, forget, turnOff, flush, addPhoto, photoUrl, discard, move, docUrl,
+    LAYOUT, canEnroll, enroll, lock, loadSnapshot, changed, forget, turnOff, flush, addPhoto, commit, IOS, photoUrl, discard, move, docUrl,
     async init(source) { src = source; try { cfg = (await get("cfg", "cfg")) || null; } catch { cfg = null; } if (cfg) registerSW(); return cfg; },
     // the signed-in account, once the server has confirmed it
     async attach(user) {
