@@ -137,6 +137,9 @@
   .btn:disabled{opacity:.5;cursor:not-allowed}
   main{max-width:1200px;margin:0 auto;padding:20px 24px 4px}
   .intersearch{margin-bottom:10px}
+  .qiwrap{position:relative;display:block}
+  .qiicon{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:17px;line-height:1;pointer-events:none}
+  .qiwrap #qi{padding-left:40px;width:100%}
   #qiInfo{margin-top:4px;min-height:16px}
   label.f,div.f.search{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
   input,select,textarea{font:inherit;font-size:15px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
@@ -606,7 +609,7 @@
 
   <div class="intersearch">
     <label class="f"><span>Search <span class="hint" style="text-transform:none;letter-spacing:0">· streets in either order (“i5 at sr14”), IP address, device, type, MAC, Intersection ID, ATMS, notes</span></span>
-      <input id="qi" type="search" placeholder="e.g. I-5 at SR-14, 10.20.0.15, camera, INT-14…" autocomplete="off">
+      <span class="qiwrap"><span class="qiicon" aria-hidden="true">🔍</span><input id="qi" type="search" placeholder="Type your search here" autocomplete="off"></span>
     </label>
     <div class="hint" id="qiInfo"></div>
   </div>
@@ -1202,7 +1205,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-25";
+const APP_VERSION = "26.12.25-26";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -1534,7 +1537,6 @@ function touchRecent(key){ const i = recent.indexOf(key); if(i >= 0) recent.spli
 function startPanel(){
   const nI = inters.size, nD = devices.length;
   return `<div class="startpanel">
-    <div class="sp-icon" aria-hidden="true">🔍</div>
     <h2>Search to find an intersection or device</h2>
     <p>Type in the <b>Search</b> box above: one or both streets in either order (e.g. <i>I-5 at SR-14</i>), or an IP address, device, type, MAC, Intersection ID, ATMS Station ID or notes (e.g. <i>10.20.0.15</i>, <i>camera</i>, <i>INT-14</i>).</p>
     <div class="sp-stats"><span><b>${nI.toLocaleString()}</b> intersection${nI===1?"":"s"}</span><span><b>${nD.toLocaleString()}</b> device${nD===1?"":"s"}</span>${fileDocs.length ? `<span><b>${fileDocs.length.toLocaleString()}</b> photo${fileDocs.length===1?"":"s"} &amp; file${fileDocs.length===1?"":"s"}</span>` : ""}</div>
