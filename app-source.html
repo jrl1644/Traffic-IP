@@ -987,7 +987,7 @@
     <details class="helpt" id="help-names"><summary>Avoid duplicate intersections</summary><div><p>Search for both streets before you add an intersection. It may already be there under another spelling.</p>
 <p>If the same place is listed twice, tap <b>Edit</b> on the one to remove and give it exactly the same street names as the one to keep. The app offers to move its devices and files across and remove the old one. Never do this with the NB and SB sides of an interchange.</p></div></details>
     <details class="helpt" id="help-layout-draw"><summary>Draw an intersection layout</summary><div><p>Tap <b>🚦 Layout +</b> on the intersection, then go through the steps:</p>
-<ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name. With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like. Tap the corner where the cabinet is, then drag <b>CAB</b> to the exact spot.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channel for each lane.</li></ol>
+<ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name (long names are shortened, like “Southeast Mill Plain Boulevard” → “SE Mill Plain Blvd”). With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like. Tap the corner where the cabinet is, then drag <b>CAB</b> to the exact spot.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channel for each lane.</li></ol>
 <p>Made a mistake? <b>↶ Undo</b> steps back one change at a time, until you save.</p>
 <p>Saving keeps the drawing with the intersection and adds a picture of it to <b>📎 Files</b> as a detector layout, so it's on phones with offline access. Tap <b>🚦 Layout</b> any time to view, print or edit it.</p></div></details>
     <details class="helpt" id="help-cellular"><summary>Cellular sites: one IP, separate ports</summary><div><p>Some intersections connect through a cellular modem, so every device there uses the same IP address, each on its own port.</p>
@@ -1131,7 +1131,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-11";
+const APP_VERSION = "26.12.25-12";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -1756,6 +1756,26 @@ function defaultLayout(inter){
   return {v:1, rot:0, cabinet:null, legs:[newLeg(a,0), newLeg(b,90), newLeg(a,180), newLeg(b,270)]};
 }
 
+/* ---------- short street names: "Southeast Mill Plain Boulevard" → "SE Mill Plain Blvd" ----------
+   Directions are shortened at the start or end of a name with at least three words (so "South Street" stays),
+   and the street type at the end (USPS abbreviations). Then tidied like every other street name in the app. */
+const STREET_DIRS = {north:"N", south:"S", east:"E", west:"W", northeast:"NE", northwest:"NW", southeast:"SE", southwest:"SW"};
+const STREET_TYPES = {street:"St", avenue:"Ave", boulevard:"Blvd", road:"Rd", drive:"Dr", lane:"Ln", court:"Ct", place:"Pl", highway:"Hwy", parkway:"Pkwy",
+  circle:"Cir", terrace:"Ter", trail:"Trl", expressway:"Expy", freeway:"Fwy", square:"Sq", plaza:"Plz", crossing:"Xing", center:"Ctr", centre:"Ctr",
+  point:"Pt", ridge:"Rdg", heights:"Hts", alley:"Aly", bridge:"Brg", causeway:"Cswy", junction:"Jct", landing:"Lndg", mountain:"Mtn", route:"Rte",
+  turnpike:"Tpke", view:"Vw", village:"Vlg", grove:"Grv", hill:"Hl", hollow:"Holw", estates:"Est", creek:"Crk", crescent:"Cres", cove:"Cv",
+  commons:"Cmns", bend:"Bnd", bypass:"Byp", extension:"Ext", ferry:"Fry", gardens:"Gdns", gateway:"Gtwy", glen:"Gln", green:"Grn", harbor:"Hbr",
+  knoll:"Knl", manor:"Mnr", orchard:"Orch", station:"Sta", summit:"Smt", valley:"Vly", meadows:"Mdws", springs:"Spgs"};
+function abbrevStreet(name){
+  const raw = tidy(String(name ?? "")); if(!raw) return "";
+  const w = raw.split(" ");
+  const dir = x => STREET_DIRS[x.toLowerCase().replace(/\.$/, "")];
+  if(w.length >= 3 && dir(w[0])) w[0] = dir(w[0]);
+  let last = w.length - 1;
+  if(w.length >= 3 && dir(w[last])){ w[last] = dir(w[last]); last--; }
+  if(last >= 1){ const t = STREET_TYPES[w[last].toLowerCase().replace(/\.$/, "")]; if(t) w[last] = t; }
+  return fixStreet(w.join(" "));
+}
 /* ---------- NEMA phases, filled in from the main street ----------
    Main street: the two most opposite legs, preferring the first-listed street and more lanes.
    Ø2 is the main approach heading closest to north-east (so NB or EB), Ø6 the opposite one;
@@ -1763,8 +1783,8 @@ function defaultLayout(inter){
    Right turns go with their through phase; a crosswalk goes with the parallel through phase nearest to it. */
 function nemaDefaults(lay, inter){
   const legs = lay.legs; if(legs.length < 2) return;
-  const main1 = norm(plainStreet(inter?.street1||""));
-  const weight = l => l.lanes.length + (norm(l.name)===main1 ? 4 : 0);
+  const main1 = norm(abbrevStreet(plainStreet(inter?.street1||"")));
+  const weight = l => l.lanes.length + (norm(abbrevStreet(l.name))===main1 ? 4 : 0);
   let best = null;
   for(let i=0;i<legs.length;i++) for(let j=i+1;j<legs.length;j++){
     const d = angDiff(legs[i].bearing, legs[j].bearing);
@@ -1864,7 +1884,7 @@ function layoutSvg(lay, inter, opts={}){
   corners.forEach(c => { if(legs.length > 1) parts.push(c.gap >= 150 ? `<line x1="${c.a[0].toFixed(1)}" y1="${c.a[1].toFixed(1)}" x2="${c.b[0].toFixed(1)}" y2="${c.b[1].toFixed(1)}" stroke="${INK}" stroke-width="1.4"/>` : `<path d="M${pt(c.a)} Q${pt(c.ctrl)} ${pt(c.b)}" fill="none" stroke="${INK}" stroke-width="1.4"/>`); });
   // legs
   for(const g of legs){
-    const L = g.l, top = -(R + LEGLEN), stopY = -g.stop;
+    const L = g.l, top = -(R + LEGLEN), stopY = -g.stop, exitY = R + (L.xwalk ? 11 : 2);   // exit lane lines start past the crosswalk
     const W = (x, y) => keep(toWorld(g, x, y));
     const line = (x1,y1,x2,y2,extra="") => parts.push(`<line x1="${W(x1,y1)[0].toFixed(1)}" y1="${W(x1,y1)[1].toFixed(1)}" x2="${W(x2,y2)[0].toFixed(1)}" y2="${W(x2,y2)[1].toFixed(1)}" stroke="${INK}" ${extra}/>`);
     // road surface and edges
@@ -1874,11 +1894,11 @@ function layoutSvg(lay, inter, opts={}){
     if(L.median){
       parts.push(`<polygon points="${[W(-g.med/2,stopY-4),W(g.med/2,stopY-4),W(g.med/2,top),W(-g.med/2,top)].map(pt).join(" ")}" fill="url(#hatch)" stroke="${INK}" stroke-width="0.8"/>`);
     } else if(g.nIn && g.nOut){
-      line(-0.9, stopY, -0.9, top, `stroke-width="0.8"`); line(0.9, -R, 0.9, top, `stroke-width="0.8"`);
+      line(-0.9, stopY, -0.9, top, `stroke-width="0.8"`); line(0.9, -exitY, 0.9, top, `stroke-width="0.8"`);
     }
     // lane lines
     for(let k=1;k<g.nIn;k++){ const x = -(g.med/2 + k*LW); line(x, stopY-26, x, top, `stroke-width="0.8" stroke-dasharray="6 6"`); line(x, stopY, x, stopY-26, `stroke-width="0.8"`); }
-    for(let k=1;k<g.nOut;k++){ const x = g.med/2 + k*LW; line(x, -R, x, top, `stroke-width="0.8" stroke-dasharray="6 6"`); }
+    for(let k=1;k<g.nOut;k++){ const x = g.med/2 + k*LW; line(x, -exitY, x, top, `stroke-width="0.8" stroke-dasharray="6 6"`); }
     // crosswalk and stop bar
     if(L.xwalk){ line(-g.left, -R-1.5, g.right, -R-1.5, `stroke-width="0.9"`); line(-g.left, -R-9.5, g.right, -R-9.5, `stroke-width="0.9"`); }
     if(g.nIn) line(-g.left, stopY, -g.med/2, stopY, `stroke-width="2.2"`);
@@ -1903,7 +1923,7 @@ function layoutSvg(lay, inter, opts={}){
     // leg name and direction, beyond the end of the road, always upright
     const end = toWorld(g, (g.right - g.left)/2, top), dir = [Math.sin(g.screen*Math.PI/180), -Math.cos(g.screen*Math.PI/180)];
     const P = [end[0] + dir[0]*8, end[1] + dir[1]*8];
-    const name = esc(L.name || legSide(L)), sub = `${esc(legSide(L))}${g.nIn ? " · " + approachShort(L) + " approach" : " · exit only"}`;
+    const name = esc(abbrevStreet(L.name) || legSide(L)), sub = `${esc(legSide(L))}${g.nIn ? " · " + approachShort(L) + " approach" : " · exit only"}`;
     let anchor = "middle", y1, y2;
     if(Math.abs(dir[1]) >= 0.55){ if(dir[1] < 0){ y1 = P[1] - 9; y2 = P[1]; } else { y1 = P[1] + 9; y2 = P[1] + 18; } }
     else { anchor = dir[0] > 0 ? "start" : "end"; y1 = P[1] - 1; y2 = P[1] + 8.5; }
@@ -1967,7 +1987,7 @@ function layoutKeyHtml(lay){
     for(const [c, nm] of [["L","Left"],["T","Through"],["R","Right"],["U","U-turn"]]) if(mv.has(c) && l.ph[c]) cells.push(`${nm} Ø${esc(l.ph[c])}`);
     if(l.xwalk && l.ph.P) cells.push(`Ped Ø${esc(l.ph.P)}`);
     const dets = l.lanes.map((x,k)=>(x.det||[]).length ? `lane ${k+1} (${esc(x.m)}): ${x.det.map(esc).join(", ")}` : "").filter(Boolean);
-    rows.push(`<tr><td><b>${esc(l.name || "")}</b><br><span style="color:#555">${esc(legSide(l))}${l.lanes.length ? ` · ${esc(approachName(l))}` : ""}</span></td><td>${l.lanes.map(x=>esc(x.m)).join(" | ") || "exit only"}</td><td>${cells.join(", ") || "—"}</td><td>${dets.join("<br>") || "—"}</td></tr>`);
+    rows.push(`<tr><td><b>${esc(abbrevStreet(l.name) || "")}</b><br><span style="color:#555">${esc(legSide(l))}${l.lanes.length ? ` · ${esc(approachName(l))}` : ""}</span></td><td>${l.lanes.map(x=>esc(x.m)).join(" | ") || "exit only"}</td><td>${cells.join(", ") || "—"}</td><td>${dets.join("<br>") || "—"}</td></tr>`);
   }
   let cab = "";
   if(lay.cabinet && lay.legs.length > 1){
@@ -2021,7 +2041,7 @@ function osmToLegs(data, gps){
       else { inN = towards ? fw : bw; outN = towards ? bw : fw; turns = towards ? turnF : turnB; }
       const tl = turns ? turns.split("|") : [];
       const lanes = Array.from({length: inN}, (_, k) => moveOf(tl[k] ?? (inN === 1 ? "left;through;right" : k === 0 ? "left;through" : k === inN-1 ? "through;right" : "through")));
-      legs.push({name: /^(motorway|trunk)/.test(tg.highway||"") && tg.ref ? tg.ref.split(";")[0] : (tg.name || tg.ref || ""), bearing, lanes, out: outN, oneway});
+      legs.push({name: abbrevStreet(/^(motorway|trunk)/.test(tg.highway||"") && tg.ref ? tg.ref.split(";")[0] : (tg.name || tg.ref || "")), bearing, lanes, out: outN, oneway});
     }
   }
   // the same road can reach the junction twice (a split carriageway): join legs pointing the same way
@@ -2344,6 +2364,7 @@ $("#layScrim").addEventListener("change", e=>{
   const t = e.target; if(!lay) return;
   const l = legOf(t); if(!l) return;
   if(t.dataset.f==="bearing"){ l.bearing = +t.value; layChanged(); return renderLayout(); }
+  if(t.dataset.f==="name"){ const v = abbrevStreet(t.value); if(v !== l.name){ l.name = v; t.value = v; layChanged("name:"+l.id); } return; }
   if(t.dataset.f==="deg"){ renderLayout(); return; }
   if(t.dataset.f==="median" || t.dataset.f==="xwalk"){ l[t.dataset.f] = t.checked; layChanged(); return renderLayout(); }
   if(t.dataset.lane !== undefined && t.tagName==="SELECT"){ l.lanes[+t.dataset.lane].m = t.value; layChanged(); return; }
@@ -2369,7 +2390,7 @@ document.addEventListener("keydown", e=>{
   if((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase()==="z" && !e.target.closest("input, textarea, select")){ e.preventDefault(); layUndo(); }
 });
 $("#layPrint").addEventListener("click", printLayout);
-window.__layoutTest = {osmToLegs, nemaDefaults, layoutSvg, defaultLayout};
+window.__layoutTest = {osmToLegs, nemaDefaults, layoutSvg, defaultLayout, abbrevStreet};
 
 /* "Last synced" line in the footer: when the app last heard from the server, and whether the latest try failed */
 {
