@@ -124,6 +124,7 @@
   .instmodal ol.steps li::before{content:counter(st);flex:none;width:26px;height:26px;border-radius:50%;background:var(--banner, var(--sign));color:var(--banner-ink, #fff);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
   .instmodal .shareic{width:19px;height:19px;vertical-align:-4px;color:#0a84ff}
   .instmodal .note{font-size:13.5px;color:var(--muted);margin:8px 0 0}
+  .instmodal .iosblue{color:#0a84ff;font-weight:700}
   body.mobile .modal.instmodal{padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
   .instmodal .shareic + .shareic{margin-left:2px}
   .clipic{width:1.05em;height:1.05em;vertical-align:-.18em;display:inline-block}
@@ -1243,7 +1244,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-35";
+const APP_VERSION = "26.12.25-36";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -3441,8 +3442,8 @@ function installSteps(){
     return `<h2 id="installTitle">Put Traffic-IP on your home screen</h2><p class="hint" style="margin:0">It opens like any other app.</p>
       <ol class="steps">
         ${first}
-        <li><span>Scroll down and tap <span style="white-space:nowrap">${ADDHOME_IC} <b>Add to Home Screen</b></span>.${otherBrowser ? "" : " If you don't see it, tap <b>View More</b> first."}</span></li>
-        <li><span>Tap <b>Add</b>. Then open <b>Traffic-IP</b> from your home screen and sign in.</span></li>
+        <li><span>Scroll down and tap <span style="white-space:nowrap">${ADDHOME_IC} <b>Add to Home Screen</b></span>.${otherBrowser ? "" : " If you don't see it, tap <b class=\"iosblue\">View More</b> first."}</span></li>
+        <li><span>Tap <b class="iosblue">Add</b>. Then open <b>Traffic-IP</b> from your home screen and sign in.</span></li>
       </ol>
       ${otherBrowser ? "" : `<p class="note">No three-line button? On older iPhones the Share button ${SHARE_IC} is right in the toolbar — start with that.</p>`}
       <p class="note">Don't see Add to Home Screen? Tap <b>Edit Actions</b> at the bottom of the Share list and add it.${otherBrowser ? " If it isn't offered in this browser, open Traffic-IP in <b>Safari</b>." : ""}</p>${after}`;
