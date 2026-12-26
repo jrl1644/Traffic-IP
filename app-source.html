@@ -126,7 +126,6 @@
   .instmodal .note{font-size:13.5px;color:var(--muted);margin:8px 0 0}
   body.mobile .modal.instmodal{padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
   .instmodal .shareic + .shareic{margin-left:2px}
-  .instmodal .shareic.menuic{color:var(--ink)}
   .clipic{width:1.05em;height:1.05em;vertical-align:-.18em;display:inline-block}
   .printic{width:18px;height:18px;display:block}
   .ghead .gact .printbtn{display:inline-flex;align-items:center;justify-content:center}
@@ -1244,7 +1243,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-34";
+const APP_VERSION = "26.12.25-35";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
