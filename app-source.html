@@ -126,6 +126,18 @@
   .instmodal .note{font-size:13.5px;color:var(--muted);margin:8px 0 0}
   .instmodal .iosblue{color:#0a84ff;font-weight:700}
   .instmodal ul.perks{list-style:none;padding:0;margin:10px 0 4px}
+  /* first-run version: compact so it fits a phone screen */
+  .instmodal.compact h2{font-size:20px;margin:0 0 4px}
+  .instmodal.compact ul.perks{margin:6px 0 0}
+  .instmodal.compact ul.perks li{padding:4px 0;font-size:14.5px;gap:10px;align-items:center}
+  .instmodal.compact ul.perks .pi{width:28px;height:28px;font-size:15px}
+  .instmodal.compact h3.insthow{margin:12px 0 2px}
+  .instmodal.compact ol.steps{margin:4px 0 0}
+  .instmodal.compact ol.steps li{padding:6px 0;font-size:14.5px;gap:10px;align-items:center;line-height:1.35}
+  .instmodal.compact ol.steps li::before{width:22px;height:22px;font-size:12px}
+  .instmodal.compact .shareic{width:17px;height:17px;vertical-align:-3px}
+  .instmodal.compact .hint{font-size:13px}
+  body.mobile .modal.instmodal.compact{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(14px + env(safe-area-inset-bottom));min-height:0}
   #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 4px);z-index:30;width:40px;height:40px;border-radius:50%;background:var(--panel);color:var(--muted);box-shadow:0 2px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;opacity:0;transform:translate(-50%,-46px);pointer-events:none}
   #ptr.back{transition:transform .25s, opacity .25s}
   #ptr.ready{color:var(--banner, var(--sign))}
@@ -1254,7 +1266,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-39";
+const APP_VERSION = "26.12.25-40";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -3488,22 +3500,38 @@ function installSteps(){
 function closeInstall(){ $("#installScrim").classList.remove("open"); }
 // first run on a phone: once per device, after the first sign-in (and the look picker), suggest installing
 const INSTALL_ASKED = "traffic-ip-install-asked";
+// short version for the first-run screen: everything fits on a phone screen without scrolling
 function installPerks(){
-  const unlock = isIOS ? "Face ID" : "your phone's face or fingerprint unlock";
+  const unlock = isIOS ? "Face ID" : "Face or fingerprint";
   return `<h2 id="installTitle">Get the Traffic-IP app</h2>
-    <p class="hint" style="margin:0 0 4px">Install it on this ${isIOS && /iPad|Macintosh/.test(UA) ? "iPad" : "phone"} for the best experience in the field:</p>
     <ul class="perks">
-      <li><span class="pi">📲</span><span><b>Opens like an app</b> — from your home screen, full screen, and stays signed in.</span></li>
-      <li><span class="pi">🔒</span><span><b>Unlock with ${unlock}</b> — keep an encrypted copy of the inventory on the device for offline access.</span></li>
-      <li><span class="pi">📶</span><span><b>Works without a signal</b> — look things up and take photos offline; they upload when you're back online.</span></li>
-      <li><span class="pi">🔔</span><span><b>Notifications</b> — the app can alert you as Traffic-IP adds them, with no reinstall needed.</span></li>
+      <li><span class="pi">📲</span><span><b>Opens like an app</b> from your home screen</span></li>
+      <li><span class="pi">🔒</span><span><b>${unlock} unlock</b> for offline access</span></li>
+      <li><span class="pi">📶</span><span><b>Works without cell service</b>, photos upload later</span></li>
+      <li><span class="pi">🔔</span><span><b>Notifications</b>, ready when they're added</span></li>
     </ul>`;
+}
+function installStepsShort(){
+  if(isIOS){
+    const otherBrowser = /CriOS|FxiOS|EdgiOS/.test(UA), iPad = /iPad|Macintosh/.test(UA);
+    return `<h3 class="insthow">How to install</h3><ol class="steps">
+      ${otherBrowser ? `<li><span>Tap Share ${SHARE_IC} by the address bar</span></li>`
+        : `<li><span>Tap ${MENU_IC} by the address bar${iPad ? " (top)" : ""}</span></li><li><span>Tap <b>Share</b> ${SHARE_IC}</span></li>`}
+      <li><span>Tap <span style="white-space:nowrap">${ADDHOME_IC} <b>Add to Home Screen</b></span>${otherBrowser ? "" : ` <span class="hint">(under <b class="iosblue">View More</b>)</span>`}</span></li>
+      <li><span>Tap <b class="iosblue">Add</b>, then open it from your home screen</span></li>
+    </ol>`;
+  }
+  return `<h3 class="insthow">How to install</h3><ol class="steps">
+    <li><span>Tap the browser menu <b>⋮</b></span></li>
+    <li><span>Tap <b>Install app</b> or <b>Add to Home screen</b></span></li>
+    <li><span>Tap <b>Install</b>, then open it from your home screen</span></li>
+  </ol>`;
 }
 function showInstallDialog(intro){
   const canPrompt = !!installPrompt;
-  $("#installBody").innerHTML = (intro ? installPerks() + (canPrompt ? "" : `<h3 class="insthow">How to install</h3>`) : "") + (intro && canPrompt ? "" : installSteps().replace(intro ? /<h2[^>]*>.*?<\/h2><p class="hint"[^>]*>.*?<\/p>/ : /$^/, ""));
+  $("#installBody").innerHTML = intro ? installPerks() + (canPrompt ? "" : installStepsShort()) : installSteps();
+  $("#installScrim .instmodal").classList.toggle("compact", !!intro);
   $("#installNow").classList.toggle("hidden", !canPrompt);
-  if(intro) $("#installBody").querySelectorAll(".note.after").forEach(n => n.remove());   // the perks already say it
   $("#installOk").classList.toggle("primary", !canPrompt);
   $("#installScrim").classList.add("open"); $("#installScrim").scrollTop = 0;
   (canPrompt ? $("#installNow") : $("#installOk")).focus({preventScroll:true});
