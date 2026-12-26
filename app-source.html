@@ -1244,7 +1244,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-33";
+const APP_VERSION = "26.12.25-34";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -3429,6 +3429,7 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt
 addEventListener("appinstalled", () => { installPrompt = null; updateInstall(); toast("Traffic-IP is installed — open it from your home screen"); });
 matchMedia("(display-mode: standalone)").addEventListener?.("change", updateInstall);
 const MENU_IC = `<svg class="shareic menuic" viewBox="0 0 24 24" aria-label="menu"><path d="M4 7h16M4 12h16M4 17h11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+const ADDHOME_IC = `<svg class="shareic menuic" viewBox="0 0 24 24" aria-label="Add to Home Screen icon"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 8v8M8 12h8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
 const SHARE_IC = `<svg class="shareic" viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M8 7l4-4 4 4M7 11H5.5A1.5 1.5 0 0 0 4 12.5v7A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function installSteps(){
   const after = `<p class="note">Installed, it opens full screen without the browser bars and stays signed in. It's also needed for <b>offline access</b> (⚙ → Account).</p>`;
@@ -3441,7 +3442,7 @@ function installSteps(){
     return `<h2 id="installTitle">Put Traffic-IP on your home screen</h2><p class="hint" style="margin:0">It opens like any other app.</p>
       <ol class="steps">
         ${first}
-        <li><span>Scroll down and tap <b>Add to Home Screen</b>.</span></li>
+        <li><span>Scroll down and tap <span style="white-space:nowrap">${ADDHOME_IC} <b>Add to Home Screen</b></span>.${otherBrowser ? "" : " If you don't see it, tap <b>View More</b> first."}</span></li>
         <li><span>Tap <b>Add</b>. Then open <b>Traffic-IP</b> from your home screen and sign in.</span></li>
       </ol>
       ${otherBrowser ? "" : `<p class="note">No three-line button? On older iPhones the Share button ${SHARE_IC} is right in the toolbar — start with that.</p>`}
