@@ -594,6 +594,7 @@
       <span class="err" id="layErr"></span>
       <button type="button" class="btn ghost hidden" id="layPrint">Print</button>
       <button type="button" class="btn hidden" id="layEdit">Edit layout</button>
+      <button type="button" class="btn ghost" id="layUndo" disabled title="Undo the last change (Ctrl+Z / ⌘Z)">↶ Undo</button>
       <button type="button" class="btn" id="layBack">Back</button>
       <button type="button" class="btn" id="layCancel">Cancel</button>
       <button type="button" class="btn primary" id="layNext">Next</button>
@@ -992,6 +993,7 @@
 <p>If the same place is listed twice, tap <b>Edit</b> on the one to remove and give it exactly the same street names as the one to keep. The app offers to move its devices and files across and remove the old one. Never do this with the NB and SB sides of an interchange.</p></div></details>
     <details class="helpt" id="help-layout-draw"><summary>Draw an intersection layout</summary><div><p>Tap <b>🚦 Layout +</b> on the intersection, then go through the steps:</p>
 <ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name. With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like, and tap the corner where the cabinet is.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channel for each lane.</li></ol>
+<p>Made a mistake? <b>↶ Undo</b> steps back one change at a time, until you save.</p>
 <p>Saving keeps the drawing with the intersection and adds a picture of it to <b>📎 Files</b> as a detector layout, so it's on phones with offline access. Tap <b>🚦 Layout</b> any time to view, print or edit it.</p></div></details>
     <details class="helpt" id="help-cellular"><summary>Cellular sites: one IP, separate ports</summary><div><p>Some intersections connect through a cellular modem, so every device there uses the same IP address, each on its own port.</p>
 <ol><li>Tap <b>Edit</b> on the intersection and tick <b>Cellular connection</b>. The bar shows <b>📶 Cellular</b>.</li><li>Tap <b>+ Device</b>. The IP is filled in with the site's address and the next free port, like <code>166.130.10.20:8002</code>. Change the port if the device uses a different one.</li></ol>
@@ -1136,7 +1138,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-8";
+const APP_VERSION = "26.12.25-9";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -2032,6 +2034,7 @@ function openLayout(key, mode){
   lay = i.layout ? cloneLayout(i.layout) : defaultLayout(i);
   lay.legs.forEach(l => { l.lanes ||= []; l.lanes.forEach(x => x.det ||= []); l.ph ||= {L:"",T:"",R:"",U:"",P:""}; });
   layStep = layMode==="view" ? 5 : 0; layDirty = false;
+  layResetHistory();
   $("#layErr").textContent = "";
   renderLayout();
   $("#layScrim").classList.add("open");
@@ -2040,7 +2043,24 @@ function closeLayout(force){
   if(!force && layMode==="edit" && layDirty){ openConfirm("Close without saving?", "Your changes to this layout haven't been saved.", "Close without saving", ()=>closeLayout(true)); return; }
   $("#layScrim").classList.remove("open"); lay = null; layInter = null;
 }
-const layChanged = ()=>{ layDirty = true; renderPreview(); };
+/* undo: each change saves the drawing as it was just before. Typing in one box counts as one change until you pause. */
+let layHist = [], layLast = "", layTyping = {key:"", at:0};
+function layResetHistory(){ layHist = []; layLast = JSON.stringify(lay); layTyping = {key:"", at:0}; syncUndo(); }
+function syncUndo(){ const b = $("#layUndo"); b.disabled = !layHist.length; b.classList.toggle("hidden", layMode!=="edit"); }
+const layChanged = (typingKey)=>{
+  const now = JSON.stringify(lay);
+  if(now === layLast){ renderPreview(); return; }
+  const same = typingKey && typingKey===layTyping.key && Date.now() - layTyping.at < 1200;
+  if(!same){ layHist.push(layLast); if(layHist.length > 100) layHist.shift(); }
+  layTyping = {key: typingKey || "", at: Date.now()};
+  layLast = now; layDirty = true; renderPreview(); syncUndo();
+};
+function layUndo(){
+  if(!layHist.length || layMode!=="edit") return;
+  lay = JSON.parse(layHist.pop()); layLast = JSON.stringify(lay); layTyping = {key:"", at:0};
+  layDirty = true; $("#layErr").textContent = ""; renderLayout(); syncUndo();
+  toast("Undone");
+}
 function renderPreview(){
   $("#layPreview").innerHTML = layoutSvg(lay, layInter, {pickCorner: layMode==="edit" && layStep===1});
 }
@@ -2055,6 +2075,7 @@ function renderLayout(){
   $("#layPrint").classList.toggle("hidden", edit);
   $("#layCancel").textContent = edit ? "Cancel" : "Close";
   $("#layCancel").classList.toggle("hidden", !edit);
+  syncUndo();
   renderPreview();
   $("#layPanel").innerHTML = [panelLegs, panelNorth, panelLanes, panelPhases, panelDets, panelReview][layStep]();
 }
@@ -2236,7 +2257,7 @@ $("#layScrim").addEventListener("click", e=>{
   if(!lay) return;
   const step = t.closest("[data-step]"); if(step){ const n = +step.dataset.step, w = n > 0 ? layValidate() : "";
     if(w) return $("#layErr").textContent = w;
-    if(n >= 3 && lay.legs.every(l=>!Object.values(l.ph).some(Boolean))) nemaDefaults(lay, layInter);
+    if(n >= 3 && lay.legs.every(l=>!Object.values(l.ph).some(Boolean))){ nemaDefaults(lay, layInter); layChanged(); }
     layStep = n; $("#layErr").textContent = ""; return renderLayout(); }
   const legs = t.closest("[data-legs]"); if(legs){ setLegCount(+legs.dataset.legs); layChanged(); return renderLayout(); }
   if(t.closest("#layOsm")) return fillFromOsm();
@@ -2263,12 +2284,12 @@ $("#layScrim").addEventListener("click", e=>{
 $("#layScrim").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.classList.contains("laydetin")){ e.preventDefault(); e.target.nextElementSibling?.click(); } });
 $("#layScrim").addEventListener("input", e=>{
   const t = e.target; if(!lay) return;
-  if(t.id==="layRot"){ lay.rot = +t.value; $("#layRotTxt").textContent = ({0:"Up",90:"Right",180:"Down",270:"Left"})[lay.rot] ?? lay.rot+"°"; return layChanged(); }
+  if(t.id==="layRot"){ lay.rot = +t.value; $("#layRotTxt").textContent = ({0:"Up",90:"Right",180:"Down",270:"Left"})[lay.rot] ?? lay.rot+"°"; return layChanged("rot"); }
   const l = legOf(t); if(!l) return;
-  if(t.dataset.f==="name"){ l.name = t.value; return layChanged(); }
-  if(t.dataset.f==="deg"){ const v = +t.value; if(t.value!=="" && v>=0 && v<360){ l.bearing = v; layChanged(); } return; }
-  if(t.dataset.f==="out"){ l.out = Math.max(0, Math.min(6, +t.value||0)); return layChanged(); }
-  if(t.dataset.ph){ l.ph[t.dataset.ph] = t.value.trim().toUpperCase(); return layChanged(); }
+  if(t.dataset.f==="name"){ l.name = t.value; return layChanged("name:"+l.id); }
+  if(t.dataset.f==="deg"){ const v = +t.value; if(t.value!=="" && v>=0 && v<360){ l.bearing = v; layChanged("deg:"+l.id); } return; }
+  if(t.dataset.f==="out"){ l.out = Math.max(0, Math.min(6, +t.value||0)); return layChanged("out:"+l.id); }
+  if(t.dataset.ph){ l.ph[t.dataset.ph] = t.value.trim().toUpperCase(); return layChanged("ph:"+l.id+t.dataset.ph); }
 });
 $("#layScrim").addEventListener("change", e=>{
   const t = e.target; if(!lay) return;
@@ -2285,13 +2306,19 @@ $("#layScrim").addEventListener("change", e=>{
 $("#layNext").addEventListener("click", ()=>{
   if(layMode!=="edit") return closeLayout();
   if(layStep===0){ const w = layValidate(); if(w) return $("#layErr").textContent = w; }
-  if(layStep===2 && lay.legs.every(l=>!Object.values(l.ph).some(Boolean))) nemaDefaults(lay, layInter);   // first visit to Phases
+  if(layStep===2 && lay.legs.every(l=>!Object.values(l.ph).some(Boolean))){ nemaDefaults(lay, layInter); layChanged(); }   // first visit to Phases
   if(layStep===LAY_STEPS.length-1) return saveLayout();
   layStep++; $("#layErr").textContent = ""; renderLayout();
 });
 $("#layBack").addEventListener("click", ()=>{ if(layStep>0){ layStep--; $("#layErr").textContent = ""; renderLayout(); } });
 $("#layCancel").addEventListener("click", ()=>closeLayout());
-$("#layEdit").addEventListener("click", ()=>{ layMode = "edit"; layStep = 0; renderLayout(); });
+$("#layEdit").addEventListener("click", ()=>{ layMode = "edit"; layStep = 0; renderLayout(); layResetHistory(); });
+$("#layUndo").addEventListener("click", layUndo);
+// Ctrl+Z / ⌘Z undoes in the wizard, except while typing in a box (where it undoes the typing)
+document.addEventListener("keydown", e=>{
+  if(!$("#layScrim").classList.contains("open") || layMode!=="edit") return;
+  if((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase()==="z" && !e.target.closest("input, textarea, select")){ e.preventDefault(); layUndo(); }
+});
 $("#layPrint").addEventListener("click", printLayout);
 window.__layoutTest = {osmToLegs, nemaDefaults, layoutSvg, defaultLayout};
 
