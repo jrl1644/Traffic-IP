@@ -31,7 +31,7 @@
   header h1{margin:0;font-size:26px;font-weight:700;letter-spacing:.2px;flex:1;min-width:220px}
   /* "Traffic-IP" wordmark with a winding road through it */
   .sumrow{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
-  #showAllBtn{padding:5px 12px;font-size:13px;min-height:0}
+  #showAllBtn, body .recenthead .btn.primary[data-showall="0"]{padding:5px 12px;font-size:13px;min-height:0}
   header h1.wmh1{line-height:0;display:flex;align-items:flex-end;gap:6px}
   .wordmark{display:block;height:60px;width:auto;max-width:100%;overflow:visible}
   body.mobile .wordmark{height:44px}
@@ -205,6 +205,7 @@
   .startpanel .sp-acts{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
   .recenthead{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:4px 2px 8px}
   .recenthead .btn{text-transform:none;letter-spacing:0;font-weight:500}
+  .recenthead .btn.primary{font-weight:600}
   .empty{text-align:center;color:var(--muted);padding:50px 20px;background:var(--panel);border:1px dashed var(--line);border-radius:10px}
   .ipcopy{cursor:pointer;border-bottom:1px dotted var(--muted)}
   @media (max-width:700px){
@@ -1205,7 +1206,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-26";
+const APP_VERSION = "26.12.25-27";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -1741,7 +1742,7 @@ function render(){
     shown = recent.map(k=>byKey.get(k)).filter(Boolean);
     lead = startPanel() + (shown.length ? `<div class="recenthead">Changed in this session</div>` : "");
   } else if(!filt && showAll){
-    lead = `<div class="recenthead">All intersections <button type="button" class="btn ghost" data-showall="0">Hide</button></div>`;
+    lead = `<div class="recenthead">All intersections <button type="button" class="btn primary sm" data-showall="0">Hide all intersections</button></div>`;
   }
   // list tools only matter when intersections are listed
   document.body.classList.toggle("nolist", !shown.length);
