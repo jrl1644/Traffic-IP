@@ -1158,7 +1158,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-14";
+const APP_VERSION = "26.12.25-15";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -1957,15 +1957,19 @@ function layoutSvg(lay, inter, opts={}){
     if(L.xwalk && L.ph.P){ const p = W(-g.left - 10, -R - 5.5); labels.push(`<text x="${p[0].toFixed(1)}" y="${(p[1]+2.4).toFixed(1)}" text-anchor="middle" font-size="6.5" font-weight="700" fill="${PH}">${esc(/^\d+$/.test(L.ph.P) ? "Ø"+L.ph.P+"P" : L.ph.P)}</text>`); }
     // leg name and direction, beyond the end of the road, always upright
     const end = toWorld(g, (g.right - g.left)/2, top), dir = [Math.sin(g.screen*Math.PI/180), -Math.cos(g.screen*Math.PI/180)];
-    const P = [end[0] + dir[0]*8, end[1] + dir[1]*8];
-    const name = esc(abbrevStreet(L.name) || legSide(L)), sub = `${esc(legSide(L))}${g.nIn ? " · " + approachShort(L) + " approach" : " · exit only"}`;
+    const P = [end[0] + dir[0]*13, end[1] + dir[1]*13];
+    const rawName = abbrevStreet(L.name) || legSide(L), rawSub = `${legSide(L)}${g.nIn ? " · " + approachShort(L) + " approach" : " · exit only"}`;
+    const name = esc(rawName), sub = esc(rawSub);
     let anchor = "middle", y1, y2;
-    if(Math.abs(dir[1]) >= 0.55){ if(dir[1] < 0){ y1 = P[1] - 9; y2 = P[1]; } else { y1 = P[1] + 9; y2 = P[1] + 18; } }
+    if(Math.abs(dir[1]) >= 0.55){ if(dir[1] < 0){ y1 = P[1] - 11; y2 = P[1] - 2; } else { y1 = P[1] + 11; y2 = P[1] + 20; } }
     else { anchor = dir[0] > 0 ? "start" : "end"; y1 = P[1] - 1; y2 = P[1] + 8.5; }
+    // a white tag with a border behind the name so it reads clearly
+    const tw = Math.max(rawName.length*6.1, rawSub.length*3.9), x0 = anchor==="middle" ? P[0]-tw/2 : anchor==="start" ? P[0] : P[0]-tw;
+    const bx = x0 - 5, by = y1 - 10.5, bw = tw + 10, bh = (y2 + 3.5) - by;
+    labels.push(`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="#fff" fill-opacity=".96" stroke="#7d8793" stroke-width=".9" style="filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.18))"/>`);
     labels.push(`<text x="${P[0].toFixed(1)}" y="${y1.toFixed(1)}" text-anchor="${anchor}" font-size="10" font-weight="700" fill="${INK}">${name}</text>`);
     labels.push(`<text x="${P[0].toFixed(1)}" y="${y2.toFixed(1)}" text-anchor="${anchor}" font-size="7" fill="#555">${sub}</text>`);
-    const tw = Math.max(name.length*5.6, sub.length*3.6), x0 = anchor==="middle" ? P[0]-tw/2 : anchor==="start" ? P[0] : P[0]-tw;
-    keep([x0, y1 - 10]); keep([x0 + tw, y2 + 3]);
+    keep([bx - 1, by - 1]); keep([bx + bw + 1, by + bh + 2]);
   }
   // cabinet: the corner nearest the chosen direction
   let cabCorner = null, cabAt = null;
