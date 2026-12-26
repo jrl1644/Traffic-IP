@@ -117,9 +117,12 @@
     #authScreen input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:9px 10px;border:1px solid var(--line,#ccc);border-radius:8px;background:var(--panel,#fff);color:var(--ink,#111)}
     #authScreen button{margin-top:16px;width:100%;font:inherit;font-weight:600;padding:10px;border-radius:8px;border:none;background:var(--accent,#e0a100);color:#1c2321;cursor:pointer}
     #authScreen .err{color:var(--danger,#b3261e);font-size:13px;min-height:18px;margin-top:10px}
-    #authScreen .bar{height:6px;background:var(--sign,#1f6f4a);border-radius:12px 12px 0 0;margin:-26px -26px 20px}
-    #authScreen .logo{display:none;margin:-26px -26px 20px;height:120px;background:var(--sign,#1f6f4a);border-radius:12px 12px 0 0;overflow:hidden;align-items:center;justify-content:center}
-    #authScreen .logo img{max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;display:block}
+    #authScreen .bar{height:6px;background:var(--banner,#0b5394);border-radius:12px 12px 0 0;margin:-26px -26px 20px}
+    #authScreen .logo{display:none;margin:-26px -26px 20px;height:132px;padding:14px;box-sizing:border-box;border-radius:12px 12px 0 0;overflow:hidden;align-items:center;justify-content:center;
+      background:var(--banner,#0b5394) linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,0) 45%, rgba(0,0,0,.12));
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.3), inset 0 -2px 0 rgba(0,0,0,.2)}
+    #authScreen .logo img{max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;display:block;border-radius:18px;
+      box-shadow:0 0 0 2px rgba(255,255,255,.55), 0 3px 10px rgba(0,0,0,.35)}
     #authScreen.haslogo .logo{display:flex} #authScreen.haslogo .bar{display:none}
     #authScreen button.link{background:none;color:var(--muted,#666);font-weight:400;margin-top:8px;padding:6px}
   </style>`;
@@ -144,9 +147,10 @@
     const mount = () => { document.body.appendChild(host); host.querySelector("input").focus(); };
     // organization logo (public), filling the top of the sign-in card
     fetch("/api/branding").then(r => r.json()).then(b => {
-      host.querySelector(".logo img").src = (b && b.logo) || "/favicon.png";   // the app's default icon when none is uploaded
+      // the app's icon when no logo is uploaded, from the page's version-stamped link so a changed icon isn't served from cache
+      host.querySelector(".logo img").src = (b && b.logo) || document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href") || "/apple-touch-icon.png";
       host.classList.add("haslogo");
-      if (b && /^#[0-9a-f]{6}$/i.test(b.bannerColor || "")) host.style.setProperty("--sign", b.bannerColor);   // the admin's banner color
+      if (b && /^#[0-9a-f]{6}$/i.test(b.bannerColor || "")) host.style.setProperty("--banner", b.bannerColor);   // the admin's banner color
     }).catch(() => {});
     document.body ? mount() : document.addEventListener("DOMContentLoaded", mount);
     const f = host.querySelector("form"), errEl = host.querySelector(".err");
