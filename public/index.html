@@ -59,6 +59,8 @@
   .laybody{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;min-height:0;flex:1;overflow:hidden}
   .laypreview{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;align-items:center;justify-content:center;min-height:300px;overflow:hidden}
   .laypreview svg{width:100%;height:100%;max-height:62vh}
+  .laypreview.dragmode [data-cabdrag]{touch-action:none}
+  .laycabline{margin:4px 0 6px;font-size:13px}
   .laypanel{overflow:auto;padding-right:4px}
   .layfoot{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
   .layfoot .err{margin-right:auto;color:var(--danger);font-size:13.5px}
@@ -992,7 +994,7 @@
     <details class="helpt" id="help-names"><summary>Avoid duplicate intersections</summary><div><p>Search for both streets before you add an intersection. It may already be there under another spelling.</p>
 <p>If the same place is listed twice, tap <b>Edit</b> on the one to remove and give it exactly the same street names as the one to keep. The app offers to move its devices and files across and remove the old one. Never do this with the NB and SB sides of an interchange.</p></div></details>
     <details class="helpt" id="help-layout-draw"><summary>Draw an intersection layout</summary><div><p>Tap <b>🚦 Layout +</b> on the intersection, then go through the steps:</p>
-<ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name. With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like, and tap the corner where the cabinet is.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channel for each lane.</li></ol>
+<ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name. With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like. Tap the corner where the cabinet is, then drag <b>CAB</b> to the exact spot.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channel for each lane.</li></ol>
 <p>Made a mistake? <b>↶ Undo</b> steps back one change at a time, until you save.</p>
 <p>Saving keeps the drawing with the intersection and adds a picture of it to <b>📎 Files</b> as a detector layout, so it's on phones with offline access. Tap <b>🚦 Layout</b> any time to view, print or edit it.</p></div></details>
     <details class="helpt" id="help-cellular"><summary>Cellular sites: one IP, separate ports</summary><div><p>Some intersections connect through a cellular modem, so every device there uses the same IP address, each on its own port.</p>
@@ -1138,7 +1140,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-9";
+const APP_VERSION = "26.12.25-10";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -1920,22 +1922,27 @@ function layoutSvg(lay, inter, opts={}){
     keep([x0, y1 - 10]); keep([x0 + tw, y2 + 3]);
   }
   // cabinet: the corner nearest the chosen direction
-  let cabCorner = null;
+  let cabCorner = null, cabAt = null;
+  const top = [];
   if(lay.cabinet && corners.length){
     cabCorner = corners.reduce((b, c) => angDiff(c.angle, lay.cabinet.angle) < angDiff(b.angle, lay.cabinet.angle) ? c : b);
+    // dragged by hand: a direction (compass) and distance from the centre, so it turns with the drawing
+    if(lay.cabinet.dist){ const a = angN(lay.cabinet.angle + lay.rot)*Math.PI/180; cabAt = [Math.sin(a)*lay.cabinet.dist, -Math.cos(a)*lay.cabinet.dist]; }
   }
   corners.forEach((c, i) => {
     const dir = [c.mid[0]/c.len, c.mid[1]/c.len], d = c.len + 30, p = [dir[0]*d, dir[1]*d];
     keep([p[0]-14, p[1]-10]); keep([p[0]+14, p[1]+10]);
-    if(c===cabCorner){
-      parts.push(`<rect x="${(p[0]-12).toFixed(1)}" y="${(p[1]-7).toFixed(1)}" width="24" height="14" rx="2" fill="${CAB}"/>`);
-      labels.push(`<text x="${p[0].toFixed(1)}" y="${(p[1]+2.6).toFixed(1)}" text-anchor="middle" font-size="7" font-weight="700" fill="#fff">CAB</text>`);
-    }
+    if(c===cabCorner && !cabAt) cabAt = p;
+    const snapped = c===cabCorner && !lay.cabinet?.dist;
     if(opts.pickCorner){
-      parts.push(`<circle class="laycorner${c===cabCorner ? " on" : ""}" data-corner="${c.angle.toFixed(1)}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="13" fill="${c===cabCorner ? "rgba(11,107,58,.15)" : "rgba(26,95,180,.12)"}" stroke="${c===cabCorner ? CAB : DET}" stroke-width="1.2" stroke-dasharray="${c===cabCorner ? "" : "3 2"}" style="cursor:pointer"><title>Cabinet on the ${esc(compassName(c.angle))} corner</title></circle>`);
-      if(c!==cabCorner) labels.push(`<text x="${p[0].toFixed(1)}" y="${(p[1]+2.4).toFixed(1)}" text-anchor="middle" font-size="6.5" fill="${DET}" style="pointer-events:none">${esc(compassName(c.angle))}</text>`);
+      parts.push(`<circle class="laycorner${snapped ? " on" : ""}" data-corner="${c.angle.toFixed(1)}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="13" fill="${snapped ? "rgba(11,107,58,.15)" : "rgba(26,95,180,.12)"}" stroke="${snapped ? CAB : DET}" stroke-width="1.2" stroke-dasharray="${snapped ? "" : "3 2"}" style="cursor:pointer"><title>Cabinet on the ${esc(compassName(c.angle))} corner</title></circle>`);
+      if(!snapped) labels.push(`<text x="${p[0].toFixed(1)}" y="${(p[1]+2.4).toFixed(1)}" text-anchor="middle" font-size="6.5" fill="${DET}" style="pointer-events:none">${esc(compassName(c.angle))}</text>`);
     }
   });
+  if(cabAt){
+    keep([cabAt[0]-14, cabAt[1]-10]); keep([cabAt[0]+14, cabAt[1]+10]);
+    top.push(`<g class="laycab"${opts.pickCorner ? ` data-cabdrag="1" style="cursor:grab"` : ""} transform="translate(${pt(cabAt)})"><rect x="-12" y="-7" width="24" height="14" rx="2" fill="${CAB}"${opts.pickCorner ? ` stroke="#fff" stroke-width="1.2"` : ""}/><text x="0" y="2.6" text-anchor="middle" font-size="7" font-weight="700" fill="#fff" style="pointer-events:none">CAB</text>${opts.pickCorner ? `<title>Drag to move the cabinet</title>` : ""}</g>`);
+  }
   // fit the view
   const xs = ext.map(p=>p[0]), ys = ext.map(p=>p[1]);
   const pad = 14, minX = Math.min(...xs) - pad, maxX = Math.max(...xs) + pad, minY = Math.min(...ys) - pad - 4, maxY = Math.max(...ys) + pad;
@@ -1949,6 +1956,7 @@ function layoutSvg(lay, inter, opts={}){
   <rect x="${minX.toFixed(1)}" y="${minY.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="#fff"/>
   ${parts.join("\n  ")}
   ${labels.join("\n  ")}
+  ${top.join("\n  ")}
   ${north}${title}
 </svg>`;
 }
@@ -1962,7 +1970,13 @@ function layoutKeyHtml(lay){
     const dets = l.lanes.map((x,k)=>(x.det||[]).length ? `lane ${k+1} (${esc(x.m)}): ${x.det.map(esc).join(", ")}` : "").filter(Boolean);
     rows.push(`<tr><td><b>${esc(l.name || "")}</b><br><span style="color:#555">${esc(legSide(l))}${l.lanes.length ? ` · ${esc(approachName(l))}` : ""}</span></td><td>${l.lanes.map(x=>esc(x.m)).join(" | ") || "exit only"}</td><td>${cells.join(", ") || "—"}</td><td>${dets.join("<br>") || "—"}</td></tr>`);
   }
-  return `<table class="laykey"><thead><tr><th>Leg</th><th>Lanes (left → right)</th><th>Phases</th><th>Detector channels</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+  let cab = "";
+  if(lay.cabinet && lay.legs.length > 1){
+    const sl = [...lay.legs].sort((a,b)=>angN(a.bearing)-angN(b.bearing)), corners = sl.map((l,i)=>{ const n = sl[(i+1)%sl.length]; return angN(l.bearing + (angN(n.bearing - l.bearing) || 360)/2); });
+    const near = corners.reduce((x,c)=>angDiff(c, lay.cabinet.angle) < angDiff(x, lay.cabinet.angle) ? c : x);
+    cab = `<p class="laycabline"><b>Cabinet:</b> ${lay.cabinet.dist ? "near the " : ""}${esc(compassName(near))} corner${lay.cabinet.dist ? " (placed by hand)" : ""}</p>`;
+  }
+  return cab + `<table class="laykey"><thead><tr><th>Leg</th><th>Lanes (left → right)</th><th>Phases</th><th>Detector channels</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
 /* ---------- OpenStreetMap: road directions and lanes around the intersection's GPS point ---------- */
@@ -2077,6 +2091,7 @@ function renderLayout(){
   $("#layCancel").classList.toggle("hidden", !edit);
   syncUndo();
   renderPreview();
+  $("#layPreview").classList.toggle("dragmode", edit && layStep===1);
   $("#layPanel").innerHTML = [panelLegs, panelNorth, panelLanes, panelPhases, panelDets, panelReview][layStep]();
 }
 const dirOptions = b => LAY_DIRS.map((d,n)=>`<option value="${n*45}" ${Math.round(angN(b)/45)%8===n && angN(b)%45===0 ? "selected" : ""}>${d}</option>`).join("") + (angN(b)%45 ? `<option value="${angN(b)}" selected>${Math.round(angN(b))}°</option>` : "");
@@ -2107,8 +2122,9 @@ function panelNorth(){
     <b id="layRotTxt" style="min-width:5em">${["Up","","","Right","","","Down","","","Left","",""][angN(lay.rot)/30] || angN(lay.rot)+"°"}</b>
   </div>
   <div class="layrow"><button type="button" class="btn" data-rot="0">North up</button><button type="button" class="btn" data-rot="square">Square to the main street</button></div>
-  <p class="layq">Where is the controller cabinet? <span class="hint">Tap a corner in the drawing, or pick one:</span></p>
-  <div class="layrow laywrap">${corners.map(c=>`<button type="button" class="btn ${cab===c ? "primary" : ""}" data-cab="${c.angle.toFixed(1)}">${esc(compassName(c.angle))} corner <span class="hint">${esc(c.a.name || legSide(c.a))} / ${esc(c.b.name || legSide(c.b))}</span></button>`).join("")}
+  <p class="layq">Where is the controller cabinet? <span class="hint">Tap a corner or pick one below, then drag <b>CAB</b> in the drawing to the exact spot.</span></p>
+  ${lay.cabinet?.dist && cab ? `<p class="hint" style="margin:-2px 0 8px">Placed by hand, near the ${esc(compassName(cab.angle))} corner. Pick a corner to snap it back.</p>` : ""}
+  <div class="layrow laywrap">${corners.map(c=>`<button type="button" class="btn ${cab===c && !lay.cabinet?.dist ? "primary" : ""}" data-cab="${c.angle.toFixed(1)}">${esc(compassName(c.angle))} corner <span class="hint">${esc(c.a.name || legSide(c.a))} / ${esc(c.b.name || legSide(c.b))}</span></button>`).join("")}
     <button type="button" class="btn ghost" data-cab="">No cabinet</button></div>`;
 }
 const PRESETS = [["1 lane", ["LTR"]], ["Left + through/right", ["L","TR"]], ["Left + 2 through", ["L","T","TR"]], ["Left + through + right", ["L","T","R"]], ["2 left + 2 through + right", ["L","L","T","T","R"]]];
@@ -2140,13 +2156,13 @@ function panelPhases(){
   return head + `<div class="laytablewrap"><table class="laytable"><thead><tr><th>Approach</th><th>Left</th><th>Through</th><th>Right</th><th>U-turn</th><th>Crosswalk</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function panelDets(){
-  return `<p class="hint layhelp">Add the controller's detector channel (input) for each detection zone, from the stop bar back. A lane can have several.</p>
+  return `<p class="hint layhelp">Type the controller's detector channel (input) for each detection zone, from the stop bar back. It's saved when you move to the next box. A lane can have several.</p>
   ${layLegsSorted().filter(l=>l.lanes.length).map(l=>`<div class="laycard" data-leg="${l.id}">
     <div class="laycardh"><b>${esc(l.name || legSide(l))}</b> <span class="hint">${esc(approachName(l))}</span></div>
     ${l.lanes.map((x,k)=>{ const ph = [...new Set([...x.m].map(c=>l.ph[c]).filter(Boolean))];
       return `<div class="laydetrow" data-lane="${k}"><span class="laydetlbl">Lane ${k+1} <span class="hint">${esc(x.m)}${ph.length ? " · Ø" + esc(ph.join("/")) : ""}</span></span>
         <span class="laychips">${x.det.map((ch,d)=>`<span class="laychip">${esc(ch)}<button type="button" data-deldet="${d}" aria-label="Remove channel ${esc(ch)}">×</button></span>`).join("")}</span>
-        <input class="laydetin" inputmode="numeric" maxlength="6" placeholder="Ch #" aria-label="Detector channel for lane ${k+1}"><button type="button" class="btn sm" data-adddet="1">Add</button></div>`; }).join("")}
+        <input class="laydetin" inputmode="numeric" maxlength="6" placeholder="Ch #" aria-label="Detector channel for lane ${k+1}"><button type="button" class="btn sm" data-adddet="1" tabindex="-1">Add</button></div>`; }).join("")}
   </div>`).join("") || `<p class="hint">Add approach lanes first.</p>`}`;
 }
 function panelReview(){
@@ -2276,12 +2292,46 @@ $("#layScrim").addEventListener("click", e=>{
     else swapPhases(lay, nema.dataset.nema==="main" ? [["2","6"],["1","5"]] : [["4","8"],["3","7"]]);
     layChanged(); return renderLayout();
   }
-  if(t.closest("[data-adddet]")){ const row = t.closest("[data-lane]"), inp = row.querySelector(".laydetin"), ch = inp.value.trim(); if(!ch) return inp.focus();
-    legOf(t).lanes[+row.dataset.lane].det.push(ch); layChanged(); renderLayout();
+  if(t.closest("[data-adddet]")){ const row = t.closest("[data-lane]"), inp = row.querySelector(".laydetin"), ch = inp.value.trim(); if(!ch) return inp.isConnected && inp.focus();
+    inp.value = ""; legOf(t).lanes[+row.dataset.lane].det.push(ch); layChanged(); renderLayout();
     const again = $(`#layPanel [data-leg="${legOf(t)?.id}"] [data-lane="${row.dataset.lane}"] .laydetin`); again?.focus(); return; }
   const dd = t.closest("[data-deldet]"); if(dd){ const row = t.closest("[data-lane]"); legOf(t).lanes[+row.dataset.lane].det.splice(+dd.dataset.deldet, 1); layChanged(); return renderLayout(); }
 });
 $("#layScrim").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.classList.contains("laydetin")){ e.preventDefault(); e.target.nextElementSibling?.click(); } });
+/* a channel typed in a detector box is saved as soon as you move on (next lane, phone keyboard "Next", or the wizard's Next),
+   and the box you moved to keeps the focus */
+$("#layScrim").addEventListener("focusout", e=>{
+  const inp = e.target; if(!lay || !inp.classList?.contains("laydetin") || !inp.isConnected) return;
+  const ch = inp.value.trim(); if(!ch) return;
+  const row = inp.closest("[data-lane]"), l = legOf(inp); if(!row || !l) return;
+  const next = e.relatedTarget, nextRow = next?.closest?.("[data-lane]"), nextLeg = next?.closest?.("[data-leg]")?.dataset.leg;
+  const goTo = next?.classList?.contains("laydetin") && nextRow ? `#layPanel [data-leg="${nextLeg}"] [data-lane="${nextRow.dataset.lane}"] .laydetin` : "";
+  l.lanes[+row.dataset.lane].det.push(ch); inp.value = "";
+  layChanged();
+  // the wizard's own buttons re-draw the step themselves; otherwise re-draw now and put the cursor back where it was going
+  if(next && next.closest && next.closest(".layfoot, .laysteps")) return;
+  setTimeout(()=>{ if(!lay || layStep!==4) return; renderLayout(); if(goTo) $(goTo)?.focus(); }, 0);
+});
+/* drag CAB to where the cabinet really is (North & cabinet step) */
+$("#layPreview").addEventListener("pointerdown", e=>{
+  const g = e.target.closest("[data-cabdrag]"); if(!g || !lay || layMode!=="edit") return;
+  const svg = g.ownerSVGElement, m = svg.getScreenCTM(); if(!m) return;
+  e.preventDefault(); try{ g.setPointerCapture(e.pointerId); }catch{} g.style.cursor = "grabbing";
+  const inv = m.inverse(), at = ev => { const q = svg.createSVGPoint(); q.x = ev.clientX; q.y = ev.clientY; return q.matrixTransform(inv); };
+  const start = at(e); let last = null;
+  const id = e.pointerId;
+  const move = ev => { if(ev.pointerId!==id) return; const q = at(ev); if(!last && Math.hypot(q.x - start.x, q.y - start.y) < 2) return; last = q; g.setAttribute("transform", `translate(${q.x.toFixed(1)},${q.y.toFixed(1)})`); };
+  const end = ev => {
+    if(ev.pointerId!==id) return;
+    window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end);
+    if(!last) return renderPreview();
+    const dist = Math.max(8, Math.min(Math.hypot(last.x, last.y), 400));
+    lay.cabinet = {angle: +angN(Math.atan2(last.x, -last.y)*180/Math.PI - lay.rot).toFixed(1), dist: +dist.toFixed(1)};
+    layChanged(); renderLayout();
+  };
+  // followed on the whole window, so a fast finger that slips off the box still moves it
+  window.addEventListener("pointermove", move); window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
+});
 $("#layScrim").addEventListener("input", e=>{
   const t = e.target; if(!lay) return;
   if(t.id==="layRot"){ lay.rot = +t.value; $("#layRotTxt").textContent = ({0:"Up",90:"Right",180:"Down",270:"Left"})[lay.rot] ?? lay.rot+"°"; return layChanged("rot"); }
