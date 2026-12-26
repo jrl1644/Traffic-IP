@@ -4,6 +4,13 @@
   "use strict";
   window.__STANDALONE = true;
 
+  /* ---------- "last synced": the last successful exchange with the server, and whether the latest one failed ---------- */
+  const sync = { at: null, ok: null, failedAt: null, error: "" };
+  window.__sync = sync;
+  const tellSync = () => window.dispatchEvent(new Event("iid-sync"));
+  function synced() { sync.at = new Date(); sync.ok = true; sync.error = ""; tellSync(); }
+  function syncFailed(why) { sync.ok = false; sync.failedAt = new Date(); sync.error = why; tellSync(); }
+
   /* ---------- API ---------- */
   async function api(method, url, body) {
     let r;
@@ -13,8 +20,10 @@
         headers: { "Content-Type": "application/json", "X-Requested-With": "iid" },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-    } catch { throw { code: "unavailable", message: "No connection. Try again when you're back online.", status: 0 }; }
+    } catch { syncFailed("No connection"); throw { code: "unavailable", message: "No connection. Try again when you're back online.", status: 0 }; }
     let j = null; try { j = await r.json(); } catch {}
+    if (r.status >= 500) syncFailed("Server error");
+    else synced();                 // the server answered (a refused change, like a duplicate IP, still means we're in touch)
     if (!r.ok) {
       if (r.status === 401 && !/\/api\/(login|setup|me\/password)/.test(url)) { location.reload(); }
       const e = j?.error || { code: "unavailable", message: "The server couldn't be reached." };
@@ -50,6 +59,7 @@
         if (copy) {
           for (const [c, m] of Object.entries(copy.colls)) { cache[c] = m; loaded[c] = Promise.resolve(); }
           session = copy.session; offline = true; off.setOnline(false); probeSoon(3000);
+          sync.at = off.savedAt ? new Date(off.savedAt) : null; syncFailed("Offline");
           return;
         }
       }
@@ -222,7 +232,9 @@
   function connect() {
     if (es) es.close();
     es = new EventSource("/api/events");
+    es.onopen = () => synced();
     es.onmessage = ev => {
+      synced();
       let m; try { m = JSON.parse(ev.data); } catch { return; }
       if (m.type === "change") apply(m.coll, m.id, m.data);
       if (m.type === "reload") location.reload();
@@ -230,6 +242,7 @@
       if (m.type === "ping") window.dispatchEvent(new CustomEvent("iid-ping", { detail: m }));
     };
     es.onerror = () => {
+      syncFailed("Connection lost");
       if (off.active() && !offline) probeSoon(1000);
       // the server refused the stream (signed out, expired or access removed): show sign-in, or reconnect if still signed in
       if (es.readyState === EventSource.CLOSED) {

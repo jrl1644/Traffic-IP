@@ -49,6 +49,12 @@
   body.mobile #toTop{padding:11px 15px}
   @media print{#toTop{display:none!important}}
   .appfooter{text-align:center;font-size:11px;color:var(--muted, #6b7280);padding:18px 12px 22px}
+  /* "last synced" line above the name */
+  .syncstat{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;font-size:11.5px}
+  .syncstat .dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .syncstat.ok .dot{background:#2e9d5b}
+  .syncstat.bad{color:var(--danger)}
+  .syncstat.bad .dot{background:var(--danger)}
   .hdrmeta{font-weight:400;font-size:9px;opacity:.85;white-space:nowrap;line-height:1.2}
   header .ver{font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:0;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:0 6px;margin-right:0}
   .btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer}
@@ -516,7 +522,7 @@
 
   <div id="list"></div>
 </main>
-<footer class="appfooter">Joe Leon</footer>
+<footer class="appfooter"><div id="syncStatus" class="syncstat" role="status" aria-live="polite" hidden></div>Joe Leon</footer>
 <button type="button" id="toTop" aria-label="Go to top" title="Go to top">↑ Top</button>
 
 <!-- Intersection modal -->
@@ -1046,7 +1052,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-5";
+const APP_VERSION = "26.12.25-6";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -1646,6 +1652,25 @@ function applyWriteMode(){
 
 /* ---------- events ---------- */
 const searchOpen = new Set();      // results opened during the current search
+/* "Last synced" line in the footer: when the app last heard from the server, and whether the latest try failed */
+{
+  const el = $("#syncStatus");
+  const when = d => { if(!d) return ""; const t = new Date(d), today = t.toDateString()===new Date().toDateString();
+    return t.toLocaleString(undefined, today ? {hour:"numeric", minute:"2-digit", second:"2-digit"} : {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}); };
+  let last = "";
+  const show = ()=>{
+    const s = window.__sync;
+    if(!window.__STANDALONE || !s || (s.ok===null && !s.at)) { el.hidden = true; return; }
+    const html = s.ok
+      ? `<span class="dot" aria-hidden="true"></span><span>Last synced ${esc(when(s.at))} · <b>Successful</b></span>`
+      : `<span class="dot" aria-hidden="true"></span><span>Sync failed${s.error ? ` (${esc(s.error.toLowerCase())})` : ""} at ${esc(when(s.failedAt))}${s.at ? ` · last successful ${esc(when(s.at))}` : ""}</span>`;
+    if(html===last && !el.hidden) return;
+    last = html; el.innerHTML = html; el.hidden = false;
+    el.className = "syncstat " + (s.ok ? "ok" : "bad");
+    el.title = s.ok ? "Traffic-IP is connected and up to date" : "Changes made elsewhere may not show until the connection is back. Traffic-IP keeps trying.";
+  };
+  addEventListener("iid-sync", show); show();
+}
 /* "Top" button */
 {
   const btn = $("#toTop");

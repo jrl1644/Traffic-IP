@@ -1,5 +1,5 @@
 // Traffic-IP — standalone server
-const VERSION = "26.12.25-5";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
+const VERSION = "26.12.25-6";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
 // No external dependencies: Node.js 22.5+ built-ins only (storage uses the built-in node:sqlite).
 "use strict";
 const http = require("http");
@@ -378,7 +378,8 @@ function broadcast(evt) {
 // close a live stream whose sign-in has ended (signed out, expired, password reset, account disabled or deleted)
 function streamValid(c) { const s = Q.getSession.get(c.token); if (!s || s.expires < Date.now()) return false; const u = getUser(s.user_id); return !!u && !u.disabled && !u.mustChange; }
 function endStream(c) { clients.delete(c); try { c.res.end(); } catch {} }
-setInterval(() => { for (const c of clients) { if (!streamValid(c)) { endStream(c); continue; } try { c.res.write(": ping\n\n"); } catch {} } }, 25000);
+// heartbeat every 25 s: keeps proxies from closing the stream, and tells the page it's still in sync ("last synced")
+setInterval(() => { for (const c of clients) { if (!streamValid(c)) { endStream(c); continue; } try { c.res.write(`data: {"type":"hb"}\n\n`); } catch {} } }, 25000);
 // sign out live streams of a user who was disabled/deleted or changed role
 function kickUser(userId) { for (const c of clients) if (c.userId === userId) { try { c.res.write(`data: ${JSON.stringify({ type: "reload" })}\n\n`); } catch {} endStream(c); } }
 
