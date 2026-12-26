@@ -158,6 +158,9 @@
   .group:not(:has(+ .group)){border-bottom-left-radius:10px;border-bottom-right-radius:10px;margin-bottom:14px}
   .ghead{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;user-select:none;border-bottom:1px solid var(--line)}
   .group.collapsed .ghead{border-bottom:none}
+  /* the opened intersection gets the same yellow outline as the search box while typing */
+  .group:not(.collapsed){outline:2px solid var(--accent);outline-offset:-1px;position:relative;z-index:1;scroll-margin-top:12px}
+  body.mobile .group:not(.collapsed){scroll-margin-top:80px}
   .group.collapsed .gbody{display:none}
   /* devices sit slightly indented under their intersection bar */
   .gbody > table{width:calc(100% - 24px);margin-left:24px;border-left:3px solid var(--banner, var(--sign))}
@@ -1024,7 +1027,7 @@
     <h2 id="helpTitle">Help</h2>
     <h3>Everyday use</h3>
     <details class="helpt" id="help-find"><summary>Find an intersection</summary><div><p>Type a street in <b>Search</b>, in either order and any spelling: “i5 at sr14” works. You can also search for an IP address, device, ID or note.</p>
-<p>Tap an intersection to open it. Its devices, notes, <b>📍 Map</b> and <b><svg class="clipic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 6.5v9.75a3.5 3.5 0 0 1-7 0V5.75a2.25 2.25 0 0 1 4.5 0v9.75a1 1 0 0 1-2 0V8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" transform="rotate(35 12 12)"/></svg> Files</b> are there. On a phone, Print (the printer icon), <b>+ Device</b> and <b>Edit</b> are under <b>More</b>.</p></div></details>
+<p>Tap an intersection to open it (opening one closes the others, and the open one is outlined in yellow). Its devices, notes, <b>📍 Map</b> and <b><svg class="clipic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 6.5v9.75a3.5 3.5 0 0 1-7 0V5.75a2.25 2.25 0 0 1 4.5 0v9.75a1 1 0 0 1-2 0V8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" transform="rotate(35 12 12)"/></svg> Files</b> are there. On a phone, Print (the printer icon), <b>+ Device</b> and <b>Edit</b> are under <b>More</b>.</p></div></details>
     <details class="helpt saOnly" id="help-photos"><summary>Take several photos at once</summary><div><ol><li>On your phone, open <b><svg class="clipic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 6.5v9.75a3.5 3.5 0 0 1-7 0V5.75a2.25 2.25 0 0 1 4.5 0v9.75a1 1 0 0 1-2 0V8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" transform="rotate(35 12 12)"/></svg> Files</b> on the intersection and tap <b>📷 Take photo</b>. If your phone asks to use the camera, allow it.</li><li>Tap the round button for each photo. A click and a flash confirm it was taken (no click if your phone is muted). Then tap <b>Done</b>.</li><li>Tap ✕ on any photo you don't want, then tap <b>Save</b>. Nothing is added to the intersection until you do.</li></ol>
 <p>With offline access on, unsaved photos are still there if the app closes. Without it they are lost, so save before you leave the app.</p>
 <p>For zoom or a night shot, tap <b>Phone camera</b> at the top of the camera screen. That one asks “Use Photo” after each picture.</p>
@@ -1197,7 +1200,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-27";
+const APP_VERSION = "26.12.25-28";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -2575,9 +2578,13 @@ $("#list").addEventListener("click", e=>{
   if(ds.addinter) return openInter();
   if(ds.copy){ navigator.clipboard?.writeText(ds.copy).then(()=>toast("Copied "+ds.copy)).catch(()=>{}); return; }
   if(ds.toggle){
-    const k=ds.toggle, set = isFiltering() ? searchOpen : expanded;
-    set.has(k)?set.delete(k):set.add(k);
-    t.parentElement.classList.toggle("collapsed");
+    const k=ds.toggle, set = isFiltering() ? searchOpen : expanded, g = t.parentElement;
+    if(set.has(k)){ set.delete(k); g.classList.add("collapsed"); return; }
+    // opening one intersection closes the others
+    set.clear(); set.add(k);
+    document.querySelectorAll("#list .group:not(.collapsed)").forEach(o => { if(o!==g) o.classList.add("collapsed"); });
+    g.classList.remove("collapsed");
+    if(g.getBoundingClientRect().top < 0) g.scrollIntoView({block:"start"});
   }
 });
 
