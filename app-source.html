@@ -245,7 +245,8 @@
   .helpt>div{padding:0 14px 12px;line-height:1.5;overflow-wrap:anywhere} .helpt p{margin:0 0 10px} .helpt ol,.helpt ul{margin:0 0 10px;padding-left:22px} .helpt li{margin:0 0 6px} .helpt>div>:last-child{margin-bottom:0}
   #camScrim{z-index:13;background:#000;padding:0;overflow:hidden}
   #camVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-  .camflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none} .camflash.on{animation:camflash .25s ease-out} @keyframes camflash{from{opacity:.8}to{opacity:0}}
+  .camflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none} .camflash.on{animation:camflash .35s ease-out} @keyframes camflash{0%,25%{opacity:.95}100%{opacity:0}}
+  #camLast.pop{animation:campop .4s ease-out} @keyframes campop{0%{transform:scale(1.7);box-shadow:0 0 0 4px #fff}100%{transform:none}}
   .cammsg{position:absolute;left:24px;right:24px;top:35%;color:#fff;text-align:center;line-height:1.5}
   .cambar,.camtop{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px}
   .cambar{bottom:0;padding:16px 20px calc(20px + env(safe-area-inset-bottom));background:rgba(0,0,0,.45);color:#fff}
@@ -883,7 +884,7 @@
     <h3>Everyday use</h3>
     <details class="helpt" id="help-find"><summary>Find an intersection</summary><div><p>Type a street in <b>Search</b>, in either order and any spelling: “i5 at sr14” works. You can also search for an IP address, device, ID or note.</p>
 <p>Tap an intersection to open it. Its devices, notes, <b>📍 Map</b> and <b>📎 Files</b> are there.</p></div></details>
-    <details class="helpt saOnly" id="help-photos"><summary>Take several photos at once</summary><div><ol><li>On your phone, open <b>📎 Files</b> on the intersection and tap <b>📷 Take photo</b>. If your phone asks to use the camera, allow it.</li><li>Tap the round button for each photo, then <b>Done</b>.</li><li>Tap ✕ on any photo you don't want, then tap <b>Save</b>. Nothing is added to the intersection until you do.</li></ol>
+    <details class="helpt saOnly" id="help-photos"><summary>Take several photos at once</summary><div><ol><li>On your phone, open <b>📎 Files</b> on the intersection and tap <b>📷 Take photo</b>. If your phone asks to use the camera, allow it.</li><li>Tap the round button for each photo. A click and a flash confirm it was taken (no click if your phone is muted). Then tap <b>Done</b>.</li><li>Tap ✕ on any photo you don't want, then tap <b>Save</b>. Nothing is added to the intersection until you do.</li></ol>
 <p>With offline access on, unsaved photos are still there if the app closes. Without it they are lost, so save before you leave the app.</p>
 <p>For zoom or a night shot, tap <b>Phone camera</b> at the top of the camera screen. That one asks “Use Photo” after each picture.</p>
 <p><b>Choose files</b> uploads right away.</p></div></details>
@@ -1045,7 +1046,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-4";
+const APP_VERSION = "26.12.25-5";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -3386,10 +3387,27 @@ async function addToTray(fileList){
   return true;
 }
 /* the app's own camera. The phone's camera can't be told to skip its "use photo / retake" screen; it stays available for zoom and night shots, and as the fallback */
+/* shutter click, made here so it needs no sound file and works offline. The phone's mute switch may silence it */
+let clickCtx = null, clickBuf = null;
+function wakeClick(){      // iPhone allows sound only when started by a tap
+  try{
+    clickCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if(clickCtx.state!=="running") clickCtx.resume().catch(()=>{});
+    if(!clickBuf){
+      const r = clickCtx.sampleRate, b = clickCtx.createBuffer(1, Math.round(r*0.13), r), d = b.getChannelData(0);
+      for(const [at, vol, fade] of [[0, .9, .006], [.055, .6, .012]])      // shutter opens, then closes
+        for(let i = Math.round(at*r), n = 0; i < d.length; i++, n++){ const t = n/r; d[i] += vol*Math.exp(-t/fade)*(.75*(Math.random()*2-1) + .25*Math.sin(2*Math.PI*1900*t)); }
+      for(let i = 0; i < d.length; i++) d[i] = Math.max(-1, Math.min(1, d[i]));
+      clickBuf = b;
+    }
+  }catch{}
+}
+function playClick(){ try{ wakeClick(); const s = clickCtx.createBufferSource(); s.buffer = clickBuf; s.connect(clickCtx.destination); s.start(); }catch{} }
 let camStream = null, camRun = 0, camTaken = 0, camUrl = "";
 const camSay = t => { $("#camMsg").textContent = t; $("#camMsg").classList.toggle("hidden", !t); };
 async function openCamera(){
   if(!window.__STANDALONE || !navigator.mediaDevices?.getUserMedia) return $("#filesCam").click();      // no camera access here (plain http, claude.ai)
+  wakeClick();
   const run = ++camRun; camTaken = 0; camSay(""); $("#camCount").textContent = ""; $("#camLast").classList.add("hidden");
   $("#camShoot").disabled = true; $("#camLight").classList.add("hidden"); $("#camLight").setAttribute("aria-pressed", false);
   $("#camScrim").classList.add("open");
@@ -3409,6 +3427,7 @@ async function openCamera(){
 }
 function closeCamera(){
   camRun++; camStream?.getTracks().forEach(t=>t.stop()); camStream = null; $("#camVideo").srcObject = null;
+  clickCtx?.suspend().catch(()=>{});
   $("#camScrim").classList.remove("open"); $("#camLast").removeAttribute("src"); if(camUrl){ URL.revokeObjectURL(camUrl); camUrl = ""; }
 }
 async function shoot(){
@@ -3416,7 +3435,7 @@ async function shoot(){
   $("#camShoot").disabled = true;
   try{
     const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
-    const fl = $("#camFlash"); fl.classList.remove("on"); void fl.offsetWidth; fl.classList.add("on");
+    playClick(); const fl = $("#camFlash"); fl.classList.remove("on"); void fl.offsetWidth; fl.classList.add("on");
     const b = await new Promise(r=>c.toBlob(r, "image/jpeg", 0.92)); c.width = c.height = 0;      // frees the memory right away on iPhone
     if(!b) throw new Error("That photo couldn't be taken. Try again.");
     const d = new Date(), z = n => String(n).padStart(2,"0");
@@ -3424,6 +3443,7 @@ async function shoot(){
     if(!await addToTray([f])) throw new Error("This photo wasn't kept: the intersection was just renamed or removed. Tap Done and open it again.");
     if(run !== camRun) return;
     camTaken++; camSay(""); if(camUrl) URL.revokeObjectURL(camUrl); $("#camLast").src = camUrl = URL.createObjectURL(b); $("#camLast").classList.remove("hidden"); $("#camCount").textContent = plural(camTaken,"photo");
+    const l = $("#camLast"); l.classList.remove("pop"); void l.offsetWidth; l.classList.add("pop");
   }catch(ex){ if(run === camRun) camSay(ex.message); }
   finally{ if(run === camRun && camStream) $("#camShoot").disabled = false; }
 }
