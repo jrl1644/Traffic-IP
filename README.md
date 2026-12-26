@@ -193,7 +193,7 @@ To pin a specific version, change `#main` in `docker-compose.yml` to a tag or co
 - **📍 Map** and **Pick on map** open Google Maps in the browser, which needs internet access.
 - **Offline access (optional, per device):** **⚙ → Account → Offline access → Turn on**. The app then asks for Face ID each time it opens (and after 15 minutes in the background), and opens without a connection, view only.
   - Kept on the device, encrypted: the inventory and files labeled **Detector layout**. Other photos and files are not kept. A file whose name contains "detector-layout" gets the label when uploaded; anyone who can edit intersections can set or remove it in **📎 Files**.
-  - **📷 Take photo** collects several photos before saving: take more, remove any, then **Save**. With offline access on, unsaved ones survive closing the app.
+  - **📷 Take photo** opens a camera inside the app (needs HTTPS and camera permission; otherwise the phone's own camera is used) and collects several photos before saving: take more, remove any, then **Save**. With offline access on, unsaved ones survive closing the app.
   - On iPhone, save the passkey in **Passwords**: one saved in Chrome can't be used without a connection, so the app refuses it.
   - iPhones don't let a web app upload in the background, so waiting photos go up when the app is next opened. **Account → Show waiting photos on the app icon** adds a count as a reminder.
   - Photos can be added offline. They wait on the device, encrypted, and upload when the app is open and connected. If the intersection was renamed or removed meanwhile, the app asks where the photo goes.

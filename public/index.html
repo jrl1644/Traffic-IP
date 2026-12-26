@@ -243,6 +243,15 @@
   .helpt{border:1px solid var(--line);border-radius:8px;margin:0 0 6px;scroll-margin-top:12px}
   .helpt summary{cursor:pointer;padding:12px 14px;font-weight:600;line-height:1.35}
   .helpt>div{padding:0 14px 12px;line-height:1.5;overflow-wrap:anywhere} .helpt p{margin:0 0 10px} .helpt ol,.helpt ul{margin:0 0 10px;padding-left:22px} .helpt li{margin:0 0 6px} .helpt>div>:last-child{margin-bottom:0}
+  #camScrim{z-index:13;background:#000;padding:0;overflow:hidden}
+  #camVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  .camflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none} .camflash.on{animation:camflash .25s ease-out} @keyframes camflash{from{opacity:.8}to{opacity:0}}
+  .cammsg{position:absolute;left:24px;right:24px;top:35%;color:#fff;text-align:center;line-height:1.5}
+  .cambar,.camtop{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .cambar{bottom:0;padding:16px 20px calc(20px + env(safe-area-inset-bottom));background:rgba(0,0,0,.45);color:#fff}
+  .camtop{top:0;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;flex-direction:row-reverse} .camtop .btn{cursor:pointer;background:rgba(0,0,0,.55);color:#fff;border-color:rgba(255,255,255,.4)} .camtop .btn[aria-pressed=true]{background:#fff;color:#111}
+  .camside{flex:1;display:flex;align-items:center;gap:8px;font-weight:600} .camside.end{justify-content:flex-end} .camside img{width:48px;height:48px;object-fit:cover;border-radius:8px}
+  #camShoot{flex:none;width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:#fff;background-clip:content-box;padding:4px;cursor:pointer} #camShoot:active{transform:scale(.94)} #camShoot:disabled{opacity:.4}
   .traygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:0 0 10px}
   .trayitem{position:relative} .trayitem img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--line);display:block}
   .trayitem button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1;cursor:pointer;padding:0}
@@ -881,8 +890,9 @@
     <h3>Everyday use</h3>
     <details class="helpt" id="help-find"><summary>Find an intersection</summary><div><p>Type a street in <b>Search</b>, in either order and any spelling: “i5 at sr14” works. You can also search for an IP address, device, ID or note.</p>
 <p>Tap an intersection to open it. Its devices, notes, <b>📍 Map</b> and <b>📎 Files</b> are there.</p></div></details>
-    <details class="helpt saOnly" id="help-photos"><summary>Take several photos at once</summary><div><ol><li>On your phone, open <b>📎 Files</b> on the intersection and tap <b>📷 Take photo</b>.</li><li>Tap <b>Take another</b> for each extra photo. Tap ✕ to remove one you don't want.</li><li>Tap <b>Save</b>. Nothing is added to the intersection until you do.</li></ol>
+    <details class="helpt saOnly" id="help-photos"><summary>Take several photos at once</summary><div><ol><li>On your phone, open <b>📎 Files</b> on the intersection and tap <b>📷 Take photo</b>. If your phone asks to use the camera, allow it.</li><li>Tap the round button for each photo, then <b>Done</b>.</li><li>Tap ✕ on any photo you don't want, then tap <b>Save</b>. Nothing is added to the intersection until you do.</li></ol>
 <p>With offline access on, unsaved photos are still there if the app closes. Without it they are lost, so save before you leave the app.</p>
+<p>For zoom or a night shot, tap <b>Phone camera</b> at the top of the camera screen. That one asks “Use Photo” after each picture.</p>
 <p><b>Choose files</b> uploads right away.</p></div></details>
     <details class="helpt" id="help-map"><summary>Map locations are a best guess</summary><div><p>Most map locations were filled in from the street names and nobody has checked them on site. Those intersections have the note “GPS is a best guess, not verified.”</p>
 <p>If a pin is wrong, or you've confirmed it's right:</p>
@@ -913,6 +923,8 @@
     <details class="helpt saOnly" id="help-passcode"><summary>It asks for a passcode instead of Face ID</summary><div><p>iPhone does this when Face ID fails a few times or after a restart. It's normal, and the app can't change it. Your iPhone passcode opens the app too.</p></div></details>
     <details class="helpt saOnly" id="help-stuck"><summary>A photo hasn't uploaded</summary><div><p>Open the app with a signal and leave it open. If the bar at the top still lists photos, tap <b>Review</b>:</p>
 <ul><li><b>Not saved yet:</b> tap <b>Save</b>.</li><li><b>Was at…:</b> the intersection was renamed or removed. Choose where the photo goes.</li><li><b>Not accepted:</b> the reason is shown next to it.</li></ul></div></details>
+    <details class="helpt saOnly" id="help-camera"><summary>The camera won't open</summary><div><p>Close the app fully, reopen it, tap <b>📷 Take photo</b> and choose <b>Allow</b>. iPhone may ask again each time the app is opened.</p>
+<p>If it doesn't ask, check iPhone <b>Settings → Apps → Safari → Camera</b>. Meanwhile, <b>Phone camera</b> still works.</p></div></details>
     <details class="helpt saOnly" id="help-missing"><summary>A file is missing without a signal</summary><div><p>It isn't labeled as a detector layout, or it was labeled after your phone last connected. Label it, then open the app with a signal. <b>⚙ → Account</b> shows how many layouts are saved.</p></div></details>
     <div class="actions"><button type="button" class="btn" id="helpClose">Done</button></div>
   </div>
@@ -935,7 +947,7 @@
       <div>Drop photos, documents or files here, or</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px">
         <label class="btn primary" style="cursor:pointer">Choose files…<input type="file" id="filesInput" multiple hidden></label>
-        <label class="btn mobileOnly" style="cursor:pointer">📷 Take photo<input type="file" id="filesCam" accept="image/*" capture="environment" hidden></label>
+        <button type="button" class="btn mobileOnly" data-camera>📷 Take photo</button><input type="file" id="filesCam" accept="image/*" capture="environment" hidden>
       </div>
       <div class="hint" style="margin-top:6px;font-size:12px"><span class="saOnly">Any kind of file, up to the server's size limit.</span><span class="claudeOnly">Photos, PDFs, videos and text files, up to 20 MB each.</span></div>
     </div>
@@ -948,6 +960,18 @@
     <div class="noDev hidden" id="filesEmpty" style="padding:6px 0">No photos or files yet.</div>
     <div class="actions"><button type="button" class="btn" id="filesClose">Done</button></div>
   </div>
+</div>
+<!-- Camera: every tap takes a photo, with no "use photo / retake" step in between -->
+<div class="scrim" id="camScrim" role="dialog" aria-modal="true" aria-label="Camera">
+  <video id="camVideo" playsinline muted autoplay></video>
+  <div class="camflash" id="camFlash"></div>
+  <div class="cammsg hidden" id="camMsg" role="alert"></div>
+  <div class="cambar">
+    <span class="camside"><img id="camLast" class="hidden" alt="Last photo taken"><span id="camCount" role="status"></span></span>
+    <button type="button" id="camShoot" aria-label="Take photo"></button>
+    <span class="camside end"><button type="button" class="btn primary" id="camDone">Done</button></span>
+  </div>
+  <div class="camtop"><button type="button" class="btn hidden" id="camLight" aria-pressed="false">Light</button><label class="btn" for="filesCam">Phone camera</label></div>
 </div>
 <div class="scrim" id="photoScrim">
   <div class="photobox">
@@ -1030,7 +1054,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-3";
+const APP_VERSION = "26.12.25-4";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -2377,7 +2401,7 @@ document.addEventListener("keydown", e=>{
   if(e.key==="Escape"){
     if(!$("#colMenu").classList.contains("hidden")){ $("#colMenu").classList.add("hidden"); $("#colBtn").setAttribute("aria-expanded", false); return; }
     // close the top-most dialog first
-    const closers = [["#delScrim", closeConfirm], ["#helpScrim", closeHelp], ["#photoScrim", closePhoto], ["#filesScrim", closeFiles], ["#cfScrim", closeCfManager],
+    const closers = [["#delScrim", closeConfirm], ["#camScrim", closeCamera], ["#helpScrim", closeHelp], ["#photoScrim", closePhoto], ["#filesScrim", closeFiles], ["#cfScrim", closeCfManager],
       ["#printScrim", closePrint], ["#myAcctScrim", ()=>$("#myAcctScrim").classList.remove("open")], ["#devListScrim", closeDevList], ["#adminScrim", closeAdmin]];
     for(const [sel, close] of closers) if($(sel).classList.contains("open")) return close();
     closeEdit(); closeInter(); closePools();
@@ -3358,7 +3382,7 @@ async function dropPhoto(uid){
 function photosChanged(){ showOffBar(); if($("#filesScrim").classList.contains("open")) renderQueue(); if($("#queueScrim").classList.contains("open")) renderQueueAll(); }
 async function addToTray(fileList){
   const i = inters.get(filesInter), o = window.__offline, files = [...fileList]; $("#filesCam").value = "";
-  if(!i || !files.length || !canUploadFiles()) return;
+  if(!i || !files.length || !canUploadFiles()) return false;
   if(!o) return uploadFiles(files);
   $("#filesStatus").textContent = ""; $("#filesStatus").style.color = "";
   for(const f of files){
@@ -3368,11 +3392,58 @@ async function addToTray(fileList){
   }
   photosChanged();
   $("#filesTray").scrollIntoView({block:"nearest"});
+  return true;
 }
+/* the app's own camera. The phone's camera can't be told to skip its "use photo / retake" screen; it stays available for zoom and night shots, and as the fallback */
+let camStream = null, camRun = 0, camTaken = 0, camUrl = "";
+const camSay = t => { $("#camMsg").textContent = t; $("#camMsg").classList.toggle("hidden", !t); };
+async function openCamera(){
+  if(!window.__STANDALONE || !navigator.mediaDevices?.getUserMedia) return $("#filesCam").click();      // no camera access here (plain http, claude.ai)
+  const run = ++camRun; camTaken = 0; camSay(""); $("#camCount").textContent = ""; $("#camLast").classList.add("hidden");
+  $("#camShoot").disabled = true; $("#camLight").classList.add("hidden"); $("#camLight").setAttribute("aria-pressed", false);
+  $("#camScrim").classList.add("open");
+  try{
+    const s = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:"environment"}, width:{ideal:3840}, height:{ideal:2160}}});
+    if(run !== camRun) return s.getTracks().forEach(t=>t.stop());      // closed while the phone was asking
+    camStream = s; const v = $("#camVideo"), track = s.getVideoTracks()[0];
+    track.addEventListener("ended", ()=>{ if(camStream===s){ $("#camShoot").disabled = true; camSay("The camera stopped. Tap Done and open it again."); } });
+    v.srcObject = s; await v.play();
+    if(run !== camRun) return;
+    $("#camShoot").disabled = false;
+    if(track.getCapabilities?.().torch) $("#camLight").classList.remove("hidden");
+  }catch(ex){
+    if(run !== camRun) return;
+    camSay(ex?.name==="NotAllowedError" ? "Traffic-IP isn't allowed to use the camera. Tap Phone camera instead, or allow it and open this again." : "The camera couldn't be opened here. Tap Phone camera instead.");
+  }
+}
+function closeCamera(){
+  camRun++; camStream?.getTracks().forEach(t=>t.stop()); camStream = null; $("#camVideo").srcObject = null;
+  $("#camScrim").classList.remove("open"); $("#camLast").removeAttribute("src"); if(camUrl){ URL.revokeObjectURL(camUrl); camUrl = ""; }
+}
+async function shoot(){
+  const v = $("#camVideo"), run = camRun; if(!camStream || !v.videoWidth || $("#camShoot").disabled) return;
+  $("#camShoot").disabled = true;
+  try{
+    const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
+    const fl = $("#camFlash"); fl.classList.remove("on"); void fl.offsetWidth; fl.classList.add("on");
+    const b = await new Promise(r=>c.toBlob(r, "image/jpeg", 0.92)); c.width = c.height = 0;      // frees the memory right away on iPhone
+    if(!b) throw new Error("That photo couldn't be taken. Try again.");
+    const d = new Date(), z = n => String(n).padStart(2,"0");
+    const f = new File([b], `photo-${today()}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.jpg`, {type:"image/jpeg"});
+    if(!await addToTray([f])) throw new Error("This photo wasn't kept: the intersection was just renamed or removed. Tap Done and open it again.");
+    if(run !== camRun) return;
+    camTaken++; camSay(""); if(camUrl) URL.revokeObjectURL(camUrl); $("#camLast").src = camUrl = URL.createObjectURL(b); $("#camLast").classList.remove("hidden"); $("#camCount").textContent = plural(camTaken,"photo");
+  }catch(ex){ if(run === camRun) camSay(ex.message); }
+  finally{ if(run === camRun && camStream) $("#camShoot").disabled = false; }
+}
+$("#filesScrim").addEventListener("click", e=>{ if(e.target.closest("[data-camera]")) openCamera(); });
+$("#camShoot").onclick = shoot; $("#camDone").onclick = closeCamera;
+$("#camLight").onclick = async ()=>{ const b = $("#camLight"), on = b.getAttribute("aria-pressed")!=="true"; try{ await camStream.getVideoTracks()[0].applyConstraints({advanced:[{torch:on}]}); b.setAttribute("aria-pressed", on); }catch{ b.classList.add("hidden"); } };
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && $("#camScrim").classList.contains("open")) closeCamera(); });      // never keeps the camera on in the background; photos taken stay in the tray
 function renderTray(){
   const el = $("#filesTray"), t = draftPhotos().filter(x=>x.inter===filesInter);
   el.innerHTML = t.length ? `<div class="fhead">Not saved yet <span>${t.length}</span></div><div class="traygrid">${t.map(x=>`<div class="trayitem"><img alt="Photo not saved yet" data-qimg="${esc(x.uid)}"><button type="button" data-traydel="${esc(x.uid)}" aria-label="Remove this photo">✕</button></div>`).join("")}</div>
-    <div class="traybtns"><label class="btn" for="filesCam" style="cursor:pointer">📷 Take another</label><button type="button" class="btn primary" id="traySave">Save ${plural(t.length,"photo")}</button></div>` : "";
+    <div class="traybtns"><button type="button" class="btn" data-camera>📷 Take another</button><button type="button" class="btn primary" id="traySave">Save ${plural(t.length,"photo")}</button></div>` : "";
   fillQueue(el);
 }
 const LATER = n => `${plural(n,"photo")} saved on this phone. Open Traffic-IP when you're back in signal to upload ${n===1?"it":"them"}.`;
@@ -3506,7 +3577,7 @@ $("#filesScrim").addEventListener("click", e=>{
   if(t.dataset.delfile) return deleteFile(t.dataset.delfile);
 });
 $("#filesInput").addEventListener("change", e=>uploadFiles(e.target.files));
-$("#filesCam").addEventListener("change", e=>addToTray(e.target.files));
+$("#filesCam").addEventListener("change", e=>{ closeCamera(); addToTray(e.target.files); });
 {
   const dz = $("#filesUpload");
   ["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev, e=>{ e.preventDefault(); dz.classList.add("over"); }));
