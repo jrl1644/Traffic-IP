@@ -1276,7 +1276,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-43";
+const APP_VERSION = "26.12.25-44";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -3479,7 +3479,7 @@ function updateInstall(){ const hide = runningAsApp() || !(isIOS || isAndroid ||
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; updateInstall(); });
 addEventListener("appinstalled", () => { installPrompt = null; updateInstall(); toast("Traffic-IP is installed — open it from your home screen"); });
 matchMedia("(display-mode: standalone)").addEventListener?.("change", updateInstall);
-const APP_ICON = `<img class="appic" src="/apple-touch-icon.png" alt="" width="28" height="28">`;
+const APP_ICON = `<img class="appic" src="${document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href") || "/apple-touch-icon.png"}" alt="" width="28" height="28">`;
 const MENU_IC = `<svg class="shareic menuic" viewBox="0 0 24 24" aria-label="menu"><path d="M4 7h16M4 12h16M4 17h11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 const ADDHOME_IC = `<svg class="shareic menuic" viewBox="0 0 24 24" aria-label="Add to Home Screen icon"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 8v8M8 12h8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
 const SHARE_IC = `<svg class="shareic" viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M8 7l4-4 4 4M7 11H5.5A1.5 1.5 0 0 0 4 12.5v7A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -4000,7 +4000,8 @@ function makeAppIcon(src){
 /* point the page's tab/bookmark icons at the current icon (self-hosted version) */
 function refreshAppIcons(stamp){
   if(!window.__STANDALONE) return;
-  const v = encodeURIComponent(stamp || "default");
+  if(!stamp) return;   // the built-in icon: the server already stamped the links with its version
+  const v = encodeURIComponent(stamp);
   document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach(l=>{ l.href = l.getAttribute("href").split("?")[0] + "?v=" + v; });
   const m = document.querySelector('link[rel="manifest"]'); if(m) m.href = "/manifest.webmanifest?v=" + v;
 }

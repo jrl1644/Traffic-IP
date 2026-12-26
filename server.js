@@ -1,5 +1,5 @@
 // Traffic-IP — standalone server
-const VERSION = "26.12.25-43";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
+const VERSION = "26.12.25-44";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
 // No external dependencies: Node.js 22.5+ built-ins only (storage uses the built-in node:sqlite).
 "use strict";
 const http = require("http");
@@ -544,10 +544,14 @@ function serveStatic(req, res, urlPath) {
   let decoded; try { decoded = decodeURIComponent(p); } catch { res.writeHead(400); return res.end("Bad request"); }
   const file = path.resolve(PUBLIC_DIR, "." + decoded);
   if (!file.startsWith(PUBLIC_DIR + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); return res.end("Not found"); }
-  const st = fs.statSync(file), etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+  const st = fs.statSync(file), page = decoded === "/index.html";
+  // the page's icon links carry the icon's version, so phones (and proxies) fetch a new home-screen icon when it changes
+  const iconTag = page ? encodeURIComponent(currentIcon().tag) : "";
+  const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}${page ? "-" + crypto.createHash("sha1").update(iconTag).digest("hex").slice(0, 6) : ""}"`;
   const headers = { "Content-Type": MIME[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-cache", ETag: etag, ...SECURITY_HEADERS };
   if (String(req.headers["if-none-match"] || "").replace(/^W\//, "") === etag) { res.writeHead(304, headers); return res.end(); }
   res.writeHead(200, headers);
+  if (page) return res.end(fs.readFileSync(file, "utf8").replace(/href="\/(favicon\.png|apple-touch-icon\.png|manifest\.webmanifest)"/g, (_, f) => `href="/${f}?v=${iconTag}"`));
   fs.createReadStream(file).pipe(res);
 }
 

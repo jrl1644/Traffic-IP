@@ -1,6 +1,6 @@
 # Traffic-IP
 
-**Version 26.12.25-43** (versions are `YY.MM.DD-revision` and shown at the bottom of the page next to the author name; earlier releases used `MM.DD.YY-revision`)
+**Version 26.12.25-44** (versions are `YY.MM.DD-revision` and shown at the bottom of the page next to the author name; earlier releases used `MM.DD.YY-revision`)
 
 Tracks IP-based devices at street intersections: searchable inventory, address pools with automatic IP assignment, a managed Device list, user accounts with roles, and live updates between everyone using it.
 
