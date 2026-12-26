@@ -199,7 +199,7 @@
   body.mobile #list tr.mopen{padding-bottom:10px;background:rgba(127,127,127,.04)}
   body.mobile #list tr.mopen td[data-l="Device"]{display:none}
   /* forms open as full-screen sheets with the buttons always reachable */
-  body.mobile .scrim{padding:0;align-items:stretch}
+  body.mobile .scrim{padding:0;align-items:flex-start}
   body.mobile .modal{max-width:none!important;border-radius:0;min-height:100%;min-height:100dvh;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column}
   body.mobile .modal .actions{position:sticky;bottom:0;margin-top:auto;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap}
   body.mobile .modal .actions .btn{flex:1 1 auto;min-height:46px}
@@ -239,6 +239,10 @@
   .offbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:8px;background:var(--chip);border-left:4px solid var(--accent);margin-bottom:14px;font-size:14px}
   .offbar span{flex:1;min-width:200px}
   .ltag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;background:var(--sign);color:#fff;margin-left:6px;white-space:nowrap}
+  #helpScrim h3{margin:18px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .helpt{border:1px solid var(--line);border-radius:8px;margin:0 0 6px;scroll-margin-top:12px}
+  .helpt summary{cursor:pointer;padding:12px 14px;font-weight:600;line-height:1.35}
+  .helpt>div{padding:0 14px 12px;line-height:1.5;overflow-wrap:anywhere} .helpt p{margin:0 0 10px} .helpt ol,.helpt ul{margin:0 0 10px;padding-left:22px} .helpt li{margin:0 0 6px} .helpt>div>:last-child{margin-bottom:0}
   .traygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:0 0 10px}
   .trayitem{position:relative} .trayitem img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--line);display:block}
   .trayitem button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1;cursor:pointer;padding:0}
@@ -462,6 +466,7 @@
     <button class="btn" id="poolsBtn">Address pools</button>
     <button class="btn" id="addInterBtn">+ Add intersection</button>
     <div class="menusep" aria-hidden="true"></div>
+    <button class="btn" id="helpBtn" type="button">Help</button>
     <button class="btn" id="themeBtn" type="button" title="Theme"></button>
   </nav>
 </header>
@@ -839,6 +844,7 @@
       <p class="hint" id="offAcctText" style="font-size:14px;margin:4px 0 10px"></p>
       <button type="button" class="btn" id="offAcctBtn"></button>
       <button type="button" class="btn hidden" id="offBadgeBtn">Show waiting photos on the app icon</button>
+      <button type="button" class="btn ghost" id="offHelpBtn">Help</button>
       <div class="ferr" id="offAcctErr"></div>
     </div>
     <div class="actions">
@@ -858,6 +864,50 @@
       <button type="button" data-pick="light"><span class="tprev tlight"><i></i><b></b><b></b></span><strong>☀ Light</strong></button>
       <button type="button" data-pick="dark"><span class="tprev tdark"><i></i><b></b><b></b></span><strong>☾ Dark</strong></button>
     </div>
+  </div>
+</div>
+
+<!-- Help: part of the page, so it also opens without a connection -->
+<div class="scrim" id="helpScrim">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" style="max-width:640px">
+    <h2 id="helpTitle">Help</h2>
+    <h3>Everyday use</h3>
+    <details class="helpt" id="help-find"><summary>Find an intersection</summary><div><p>Type a street in <b>Search</b>, in either order and any spelling: “i5 at sr14” works. You can also search for an IP address, device, ID or note.</p>
+<p>Tap an intersection to open it. Its devices, notes, <b>📍 Map</b> and <b>📎 Files</b> are there.</p></div></details>
+    <details class="helpt saOnly" id="help-photos"><summary>Take several photos at once</summary><div><ol><li>On your phone, open <b>📎 Files</b> on the intersection and tap <b>📷 Take photo</b>.</li><li>Tap <b>Take another</b> for each extra photo. Tap ✕ to remove one you don't want.</li><li>Tap <b>Save</b>. Nothing is added to the intersection until you do.</li></ol>
+<p>With offline access on, unsaved photos are still there if the app closes. Without it they are lost, so save before you leave the app.</p>
+<p><b>Choose files</b> uploads right away.</p></div></details>
+    <details class="helpt" id="help-map"><summary>Map locations are a best guess</summary><div><p>Most map locations were filled in from the street names and nobody has checked them on site. Those intersections have the note “GPS is a best guess, not verified.”</p>
+<p>If a pin is wrong, or you've confirmed it's right:</p>
+<ol><li>Tap <b>Edit</b> on the intersection.</li><li>Tap <b>Pick on map</b>, copy the coordinates of the cabinet, and paste them in. If the pin was already right, skip this step.</li><li>Delete the “best guess” note, then save.</li></ol></div></details>
+    <h3 class="saOnly">Without a signal</h3>
+    <details class="helpt saOnly" id="help-offline"><summary>Set up offline access</summary><div><p>Do this once on each phone, while you have signal.</p>
+<ol><li>In Safari, open Traffic-IP, tap <b>Share</b>, then <b>Add to Home Screen</b>. Open it from the new icon and sign in.</li><li>Go to <b>⚙ → Account → Offline access</b> and tap <b>Turn on</b>.</li><li>When iPhone asks where to save the passkey, choose <b>Passwords</b>, not Chrome.</li><li>Wait until Account says <b>On</b> and shows how many detector layouts are saved.</li></ol>
+<p>From then on the app asks for Face ID when it opens, and again after 15 minutes in the background.</p></div></details>
+    <details class="helpt saOnly" id="help-nosignal"><summary>What works without a signal</summary><div><ul><li><b>Works:</b> searching, viewing intersections and devices, opening detector layouts, and adding photos.</li><li><b>Needs a signal:</b> any other change, other photos and files, and the map.</li></ul>
+<p>The bar at the top shows when the saved copy was last updated. Open the app with a signal before heading out to refresh it.</p></div></details>
+    <details class="helpt saOnly" id="help-upload"><summary>When offline photos upload</summary><div><p>Photos saved without a signal wait on your phone. They upload when you <b>open Traffic-IP with a signal</b>. iPhone doesn't let the app upload while it's closed.</p>
+<p>For a reminder, go to <b>⚙ → Account</b> and tap <b>Show waiting photos on the app icon</b>, then allow notifications.</p>
+<p>Don't sign out or turn off offline access while photos are waiting: that deletes them. The app warns you first.</p></div></details>
+    <details class="helpt saOnly" id="help-layout"><summary>Keep a detector layout on your phone</summary><div><p>Only files labeled <b>Detector layout</b> are saved for use without a signal. There are two ways to label one:</p>
+<ul><li>Put “detector-layout” in the file name before you upload it.</li><li>Or open <b>📎 Files</b> and tap <b>Label as detector layout</b>. For a photo, open the photo first.</li></ul>
+<p>Each phone picks it up the next time the app is open with a signal.</p></div></details>
+    <h3>Naming and placing</h3>
+    <details class="helpt" id="help-sides"><summary>Interstate sites: northbound and southbound</summary><div><p>An interstate interchange usually has two intersections, one on each side. I-5 at Carty Rd is two sites: NB and SB. Keep them separate and put the side in the name.</p>
+<p>If you don't know which side something is on, don't guess. Leave it where it is and ask.</p></div></details>
+    <details class="helpt" id="help-cabinet"><summary>Which intersection does a device go under?</summary><div><p>Put it under the side where its <b>cabinet</b> sits, even if it serves both sides. Then write where the device itself is in the device's <b>Notes</b>.</p>
+<p>Don't use the IP address to work out where something is. Addresses weren't given out by location.</p></div></details>
+    <details class="helpt" id="help-names"><summary>Avoid duplicate intersections</summary><div><p>Search for both streets before you add an intersection. It may already be there under another spelling.</p>
+<p>If the same place is listed twice, tap <b>Edit</b> on the one to remove and give it exactly the same street names as the one to keep. The app offers to move its devices and files across and remove the old one. Never do this with the NB and SB sides of an interchange.</p></div></details>
+    <h3 class="saOnly">Fixing problems</h3>
+    <details class="helpt saOnly" id="help-unlock"><summary>It won't unlock without a signal</summary><div><p>The passkey was probably saved in Chrome, which needs a connection. Once you have signal:</p>
+<ol><li>Open the app and let any waiting photos upload.</li><li>Go to <b>⚙ → Account</b> and tap <b>Turn off on this device</b>.</li><li>Close the app fully, reopen it, and tap <b>Turn on</b>.</li><li>Choose <b>Passwords</b> this time.</li></ol>
+<p>If Passwords isn't offered, turn it on in iPhone <b>Settings → General → AutoFill &amp; Passwords</b>.</p></div></details>
+    <details class="helpt saOnly" id="help-passcode"><summary>It asks for a passcode instead of Face ID</summary><div><p>iPhone does this when Face ID fails a few times or after a restart. It's normal, and the app can't change it. Your iPhone passcode opens the app too.</p></div></details>
+    <details class="helpt saOnly" id="help-stuck"><summary>A photo hasn't uploaded</summary><div><p>Open the app with a signal and leave it open. If the bar at the top still lists photos, tap <b>Review</b>:</p>
+<ul><li><b>Not saved yet:</b> tap <b>Save</b>.</li><li><b>Was at…:</b> the intersection was renamed or removed. Choose where the photo goes.</li><li><b>Not accepted:</b> the reason is shown next to it.</li></ul></div></details>
+    <details class="helpt saOnly" id="help-missing"><summary>A file is missing without a signal</summary><div><p>It isn't labeled as a detector layout, or it was labeled after your phone last connected. Label it, then open the app with a signal. <b>⚙ → Account</b> shows how many layouts are saved.</p></div></details>
+    <div class="actions"><button type="button" class="btn" id="helpClose">Done</button></div>
   </div>
 </div>
 
@@ -971,7 +1021,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-2";
+const APP_VERSION = "26.12.25-3";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -2318,7 +2368,7 @@ document.addEventListener("keydown", e=>{
   if(e.key==="Escape"){
     if(!$("#colMenu").classList.contains("hidden")){ $("#colMenu").classList.add("hidden"); $("#colBtn").setAttribute("aria-expanded", false); return; }
     // close the top-most dialog first
-    const closers = [["#delScrim", closeConfirm], ["#photoScrim", closePhoto], ["#filesScrim", closeFiles], ["#cfScrim", closeCfManager],
+    const closers = [["#delScrim", closeConfirm], ["#helpScrim", closeHelp], ["#photoScrim", closePhoto], ["#filesScrim", closeFiles], ["#cfScrim", closeCfManager],
       ["#printScrim", closePrint], ["#myAcctScrim", ()=>$("#myAcctScrim").classList.remove("open")], ["#devListScrim", closeDevList], ["#adminScrim", closeAdmin]];
     for(const [sel, close] of closers) if($(sel).classList.contains("open")) return close();
     closeEdit(); closeInter(); closePools();
@@ -3699,6 +3749,15 @@ $("#acctBtn").onclick = ()=>{
   showOffAcct(); $("#offAcctErr").textContent = "";
   $("#myAcctScrim").classList.add("open");
 };
+/* ---------- help ---------- */
+function openHelp(topic){
+  document.querySelectorAll(".helpt").forEach(d=>d.open = d.id==="help-"+topic);
+  $("#helpScrim").classList.add("open");
+  topic ? $("#help-"+topic).scrollIntoView({block:"start"}) : $("#helpScrim").scrollTop = 0;
+}
+const closeHelp = ()=>$("#helpScrim").classList.remove("open");
+$("#helpBtn").onclick = ()=>openHelp(); $("#offHelpBtn").onclick = ()=>openHelp("offline"); $("#helpClose").onclick = closeHelp;
+$("#helpScrim").addEventListener("mousedown", e=>{ if(e.target===$("#helpScrim")) closeHelp(); });
 /* ---------- offline access (optional, per device; see offline.js) ---------- */
 const plural = (n, w) => `${n} ${w}${n===1?"":"s"}`;
 const fmtTime = v => v ? new Date(v).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) : "";
