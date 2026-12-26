@@ -35,6 +35,8 @@
 
   /* ---------- sign-in / first-run screen ---------- */
   let session = null;
+  // the main screen stays hidden until we know who's signed in, so a reload never flashes it before the sign-in screen
+  const reveal = () => document.documentElement.classList.remove("booting");
   const off = window.__offline;
   let offline = false;             // showing the saved copy (or lost the connection) on a device with offline access
   // who is signed in; fails when the server can't be reached within a few seconds
@@ -52,6 +54,7 @@
     let s = null;
     if (saved) {
       const first = askSession().catch(() => null), asked = Date.now();
+      reveal();      // the lock screen covers everything
       const how = await off.lock({ password: () => api("POST", "/api/logout") });
       if (how === "unlocked") s = Date.now() - asked < 20000 ? await first : await askSession().catch(() => null);
       if (!s && how === "unlocked") {
@@ -60,7 +63,7 @@
           for (const [c, m] of Object.entries(copy.colls)) { cache[c] = m; loaded[c] = Promise.resolve(); }
           session = copy.session; offline = true; off.setOnline(false); probeSoon(3000);
           sync.at = off.savedAt ? new Date(off.savedAt) : null; syncFailed("Offline");
-          return;
+          reveal(); return;
         }
       }
     }
@@ -81,9 +84,10 @@
       s = await api("GET", "/api/session");
     }
     session = s.user;
+    reveal();
     if (session) { await off.attach(session); off.setOnline(true); }
   })();
-  const waiting = () => { const el = document.getElementById("status"); if (el) { el.style.display = ""; el.textContent = "No connection. Traffic-IP opens as soon as it's back."; } };
+  const waiting = () => { reveal(); const el = document.getElementById("status"); if (el) { el.style.display = ""; el.textContent = "No connection. Traffic-IP opens as soon as it's back."; } };
 
   /* ---------- losing and regaining the connection (only on devices with offline access) ---------- */
   let probeTimer = 0, misses = 0;
@@ -144,7 +148,7 @@
         <button type="submit">${setup ? "Create owner account" : "Sign in"}</button>
         <div class="err" role="alert"></div>
       </form>`;
-    const mount = () => { document.body.appendChild(host); host.querySelector("input").focus(); };
+    const mount = () => { document.body.appendChild(host); reveal(); host.querySelector("input").focus(); };
     // organization logo (public), filling the top of the sign-in card
     fetch("/api/branding").then(r => r.json()).then(b => {
       // the app's icon when no logo is uploaded, from the page's version-stamped link so a changed icon isn't served from cache
@@ -184,7 +188,7 @@
         <div class="err" role="alert"></div>
       </form>`;
     host.querySelector('[name=username]').value = user.username || "";
-    const mount = () => { document.body.appendChild(host); host.querySelector("input:not([hidden])").focus(); };
+    const mount = () => { document.body.appendChild(host); reveal(); host.querySelector("input:not([hidden])").focus(); };
     document.body ? mount() : document.addEventListener("DOMContentLoaded", mount);
     const f = host.querySelector("form"), errEl = host.querySelector(".err"), btn = f.querySelector("button[type=submit]");
     host.querySelector("button.link").onclick = async () => { try { await api("POST", "/api/logout"); } catch {} location.reload(); };

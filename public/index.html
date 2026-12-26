@@ -613,6 +613,8 @@
 <meta name="apple-mobile-web-app-title" content="Traffic-IP">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<style>html.booting body>header,html.booting body>main,html.booting body>footer,html.booting #toTop{visibility:hidden}</style>
+<script>document.documentElement.classList.add("booting");setTimeout(function(){document.documentElement.classList.remove("booting")},8000);</script>
 </head>
 <body>
 <header>
@@ -1276,7 +1278,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-46";
+const APP_VERSION = "26.12.25-47";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);

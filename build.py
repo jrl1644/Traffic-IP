@@ -13,6 +13,8 @@ head_tags = """<link rel="icon" type="image/png" href="/favicon.png">
 <meta name="apple-mobile-web-app-title" content="Traffic-IP">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<style>html.booting body>header,html.booting body>main,html.booting body>footer,html.booting #toTop{visibility:hidden}</style>
+<script>document.documentElement.classList.add("booting");setTimeout(function(){document.documentElement.classList.remove("booting")},8000);</script>
 """
 assert out.count("</head>") == 1
 out = out.replace("</head>", head_tags + "</head>")
