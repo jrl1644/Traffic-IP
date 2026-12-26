@@ -1,5 +1,5 @@
 // Traffic-IP — standalone server
-const VERSION = "26.12.25-30";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
+const VERSION = "26.12.25-31";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
 // No external dependencies: Node.js 22.5+ built-ins only (storage uses the built-in node:sqlite).
 "use strict";
 const http = require("http");
@@ -487,11 +487,12 @@ function serveStatic(req, res, urlPath) {
    The custom icon's square version (made in the browser at upload) if there is one, otherwise the built-in icon. */
 const ICON_PATHS = new Set(["/favicon.ico", "/favicon.png", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/icon-192.png", "/icon-512.png"]);
 const DEFAULT_ICON = fs.readFileSync(path.join(PUBLIC_DIR, "default-icon.png"));
+const DEFAULT_ICON_TAG = "default-" + crypto.createHash("sha1").update(DEFAULT_ICON).digest("hex").slice(0, 8);   // changes when the picture does
 const bannerColor = () => { const c = adminDoc("branding").bannerColor; return /^#[0-9a-f]{6}$/i.test(String(c || "")) ? c : ""; };
 function currentIcon() {
   const b = adminDoc("branding");
   const m = typeof b.icon === "string" && b.icon.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
-  return m ? { type: m[1], body: Buffer.from(m[2], "base64"), tag: String(b.updated || "") } : { type: "image/png", body: DEFAULT_ICON, tag: "default" };
+  return m ? { type: m[1], body: Buffer.from(m[2], "base64"), tag: String(b.updated || "") } : { type: "image/png", body: DEFAULT_ICON, tag: DEFAULT_ICON_TAG };
 }
 function serveIcon(req, res) {
   const ic = currentIcon();
