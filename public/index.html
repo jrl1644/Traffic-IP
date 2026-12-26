@@ -241,7 +241,8 @@
   body.mobile .gmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-basis:100%;padding-left:20px}
   body.mobile .sign{white-space:nowrap}
   body.mobile .ghead .count{margin-left:0}
-  body.mobile .gact{margin-left:auto;display:flex;gap:6px}
+  body.mobile .gact{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;min-width:0}
+  body.mobile .gact .btn{flex:1 1 auto;justify-content:center;text-align:center}
   body.mobile .gact .btn{border:1px solid var(--line);background:var(--panel)}
   body.mobile .maplink{padding:8px 10px}
   /* device rows stacked as cards (also in landscape) */
@@ -1156,7 +1157,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-20";
+const APP_VERSION = "26.12.25-21";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
