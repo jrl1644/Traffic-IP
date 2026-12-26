@@ -243,7 +243,10 @@
     key = null; clearTimeout(timer); await saving;
     await forget(); await clear("queue"); await clear("cfg"); cfg = null; mine = false; items = [];
     const reg = await navigator.serviceWorker?.getRegistration().catch(() => null);
-    if (reg) await reg.unregister(); if (window.caches) await caches.delete("traffic-ip-shell");
+    // a device signed up for notifications keeps its worker (notifications only); otherwise it goes
+    const sub = reg && await reg.pushManager?.getSubscription().catch(() => null);
+    if (sub) await navigator.serviceWorker.register("/sw.js?push").catch(() => {}); else if (reg) await reg.unregister();
+    if (window.caches) await caches.delete("traffic-ip-shell");
     fire();
   }
 

@@ -1035,6 +1035,14 @@
       <button type="button" class="btn ghost" id="offHelpBtn">Help</button>
       <div class="ferr" id="offAcctErr"></div>
     </div>
+    <div class="saOnly" id="pushAcct" style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
+      <b>Notifications on this device</b>
+      <p class="hint" id="pushAcctText" style="font-size:14px;margin:4px 0 10px"></p>
+      <button type="button" class="btn hidden" id="pushOnBtn">Turn on</button>
+      <button type="button" class="btn hidden" id="pushOffBtn">Turn off on this device</button>
+      <button type="button" class="btn ghost hidden" id="pushTestBtn">Send a test</button>
+      <div class="ferr" id="pushAcctErr"></div>
+    </div>
     <div class="actions">
       <button type="button" class="btn ghost del" id="signOut" style="margin-right:auto">Sign out</button>
       <button type="button" class="btn" id="closeMyAcct">Close</button>
@@ -1089,6 +1097,7 @@
     <details class="helpt" id="help-names"><summary>Avoid duplicate intersections</summary><div><p>Search for both streets before you add an intersection. It may already be there under another spelling.</p>
 <p>If the same place is listed twice, tap <b>Edit</b> on the one to remove and give it exactly the same street names as the one to keep. The app offers to move its devices and files across and remove the old one. Never do this with the NB and SB sides of an interchange.</p></div></details>
     <details class="helpt" id="help-install"><summary>Install Traffic-IP on your phone</summary><div><p>On a phone or tablet, tap <b>Install</b> in the top banner (or <b>⚙ → 📲 Install app</b>) for the steps on that device. In short:</p><ul><li><b>iPhone / iPad:</b> in Safari tap the three-line menu button next to the address bar, then <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. (On older iPhones, Share is right in the toolbar.)</li><li><b>Android:</b> in Chrome tap <b>⋮</b>, then <b>Install app</b> (or <b>Add to Home screen</b>). Some phones show an Install prompt straight away.</li></ul><p>Open it from the new icon and sign in. The installed app opens full screen, and it's what <b>offline access</b> uses. Once it's installed, the menu item goes away.</p></div></details>
+    <details class="helpt saOnly" id="help-push"><summary>Notifications</summary><div><p>The installed app asks once whether Traffic-IP may send notifications — the first time you tap anything after opening it from the home screen. Tap <b>Allow</b> and the device is signed up.</p><p>Traffic-IP doesn't send any notifications yet. Allowing them now means future alerts work without reinstalling the app.</p><p>Turn them off or on for one device, or send yourself a test, under <b>⚙ → Account → Notifications on this device</b>. Signing out signs the device off.</p></div></details>
     <details class="helpt" id="help-layout-copy"><summary>Copy a layout to or from another intersection</summary><div><p>In the layout window, tap <b>⧉ Copy</b>.</p><ul><li><b>Copy from…</b> — pick an intersection that has a layout. Its legs, north, cabinet, lanes, phases and detector channels are loaded here so you can adjust them; nothing is saved until you tap <b>Save layout</b>, and <b>Undo</b> brings back what was there.</li><li><b>Copy to…</b> — tick one or more intersections and tap <b>Copy</b>. This layout is saved to each of them (you're asked first if any already have one).</li></ul><p>Street names on the legs switch to the other intersection's streets. Directions, lanes and channels are copied as they are, so check each copy.</p></div></details>
     <details class="helpt" id="help-layout-draw"><summary>Draw an intersection layout</summary><div><p>Tap <b>🚦 Layout</b> on the intersection, then go through the steps:</p>
 <ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name (long names are shortened, like “Southeast Mill Plain Boulevard” → “SE Mill Plain Blvd”). With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like. Tap the corner where the cabinet is, then drag <b>CAB</b> to the exact spot.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channels for each lane — stop bar (drawn blue) and advance (drawn red, further back). Give two lanes side by side the same channel and it's drawn as one box across both.</li></ol>
@@ -1235,7 +1244,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-32";
+const APP_VERSION = "26.12.25-33";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -3457,6 +3466,82 @@ $("#installOk").addEventListener("click", closeInstall);
 $("#installScrim").addEventListener("mousedown", e => { if(e.target===$("#installScrim")) closeInstall(); });
 updateInstall();
 
+/* ---------- push notifications (installed app) ----------
+   Like signing up for reminders in Guess the Gift: browsers only let a page ask from a tap, so the first tap
+   in the installed app asks; once allowed, the device signs itself up quietly each time the app opens.
+   Nothing is sent yet except the Account screen's test — this is here so future alerts need no reinstall. */
+const PUSH_OFF = "traffic-ip-push-off";
+const pushOptedOut = () => { try { return localStorage.getItem(PUSH_OFF) === "1"; } catch { return false; } };
+const setPushOptOut = on => { try { on ? localStorage.setItem(PUSH_OFF, "1") : localStorage.removeItem(PUSH_OFF); } catch {} };
+const canPush = () => !!(window.__STANDALONE && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window);
+const pushReady = () => canPush() && runningAsApp() && !!me.id && !offline() && !pushOptedOut();
+let pushedEndpoint = "", pushAsked = false;
+async function pushRegistration(){
+  // the offline-access worker handles notifications too; otherwise a notifications-only one
+  let reg = await navigator.serviceWorker.getRegistration().catch(() => null);
+  if(!reg) reg = await navigator.serviceWorker.register("/sw.js?push");
+  return navigator.serviceWorker.ready.then(r => r || reg);
+}
+const keyBytes = k => { const s = atob(k.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((k.length + 3) % 4)); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+const keyText = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function pushSignUp(){
+  if(!pushReady() || Notification.permission !== "granted") return null;
+  const reg = await pushRegistration();
+  let sub = await reg.pushManager.getSubscription();
+  if(sub && sub.endpoint === pushedEndpoint) return sub;
+  const { publicKey } = await window.__api("GET", "/api/push/key");
+  // a sign-up made with other server keys (a restored or new server) can't be used: replace it
+  if(sub && sub.options?.applicationServerKey && keyText(sub.options.applicationServerKey) !== publicKey){ await sub.unsubscribe().catch(() => {}); sub = null; }
+  sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
+  await window.__api("POST", "/api/push/subscribe", sub.toJSON());
+  pushedEndpoint = sub.endpoint;
+  return sub;
+}
+const autoPush = () => { pushSignUp().catch(() => {}); };   // try again next time the app opens
+// the first tap in the installed app asks (once per launch, until answered)
+document.addEventListener("click", () => {
+  if(pushAsked || !pushReady() || Notification.permission !== "default") return;
+  pushAsked = true;
+  Notification.requestPermission().then(p => { if(p === "granted") autoPush(); if($("#myAcctScrim").classList.contains("open")) showPushAcct(); });   // straight from the tap, as iPhone requires
+}, true);
+async function pushDeviceSub(){ try { const r = await navigator.serviceWorker.getRegistration(); return r ? await r.pushManager.getSubscription() : null; } catch { return null; } }
+// sign out: this device stops getting the account's notifications (the next person to sign in signs it up again)
+async function pushForgetDevice(){ const sub = canPush() && await pushDeviceSub(); if(sub) await window.__api("POST", "/api/push/unsubscribe", { endpoint: sub.endpoint }).catch(() => {}); pushedEndpoint = ""; }
+async function showPushAcct(){
+  const t = $("#pushAcctText"), on = $("#pushOnBtn"), off = $("#pushOffBtn"), test = $("#pushTestBtn");
+  [on, off, test].forEach(b => b.classList.add("hidden"));
+  const later = " Traffic-IP doesn't send any yet; once it does, this device is ready.";
+  if(!canPush()){ t.textContent = "This browser can't receive notifications." + later; return; }
+  if(!runningAsApp()){ t.textContent = `Notifications come to the installed app. Install Traffic-IP (${isIOS ? "Share → Add to Home Screen" : "⚙ → Install app"}) and open it from your home screen.` + later; return; }
+  if(Notification.permission === "denied"){ t.textContent = "Notifications are blocked for Traffic-IP on this device. Allow them in your device's settings." + later; return; }
+  if(pushOptedOut()){ t.textContent = "Turned off on this device." + later; on.textContent = "Turn back on"; on.classList.remove("hidden"); return; }
+  if(Notification.permission === "default"){ t.textContent = "This device will ask the next time you tap anything, or tap Turn on." + later; on.textContent = "Turn on"; on.classList.remove("hidden"); return; }
+  const sub = await pushDeviceSub(); let st = null;
+  try { st = sub ? await window.__api("POST", "/api/push/status", { endpoint: sub.endpoint }) : null; } catch {}
+  if(st?.thisDevice){ t.textContent = `On for this device${st.devices > 1 ? ` (and ${st.devices - 1} other device${st.devices === 2 ? "" : "s"} of yours)` : ""}.` + later; off.classList.remove("hidden"); test.classList.remove("hidden"); }
+  else { t.textContent = "Allowed, but this device isn't signed up yet." + later; on.textContent = "Turn on"; on.classList.remove("hidden"); }
+}
+$("#pushOnBtn").onclick = async () => {
+  const e = $("#pushAcctErr"); e.textContent = ""; setPushOptOut(false);
+  try {
+    if(Notification.permission === "default" && await Notification.requestPermission() !== "granted"){ e.textContent = "Notifications weren't allowed."; return showPushAcct(); }
+    pushedEndpoint = ""; await pushSignUp(); toast("Notifications are on for this device");
+  } catch(ex){ e.textContent = ex?.message || "Couldn't turn notifications on."; }
+  showPushAcct();
+};
+$("#pushOffBtn").onclick = async () => {
+  const e = $("#pushAcctErr"); e.textContent = ""; setPushOptOut(true);
+  try { const sub = await pushDeviceSub(); if(sub){ await window.__api("POST", "/api/push/unsubscribe", { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } pushedEndpoint = ""; toast("Notifications are off for this device"); }
+  catch(ex){ e.textContent = ex?.message || "Couldn't turn notifications off."; }
+  showPushAcct();
+};
+$("#pushTestBtn").onclick = async () => {
+  const e = $("#pushAcctErr"), b = $("#pushTestBtn"); e.textContent = ""; b.disabled = true;
+  try { const sub = await pushDeviceSub(); await window.__api("POST", "/api/push/test", { endpoint: sub?.endpoint }); toast("Sent — it should pop up in a few seconds"); }
+  catch(ex){ e.textContent = ex?.message || "Couldn't send a test."; }
+  b.disabled = false;
+};
+
 /* ---------- device list (dropdown choices) ---------- */
 const sortedOpts = () => [...deviceOpts].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
 const findOpt = name => deviceOpts.find(o=>norm(o.name)===norm(name));
@@ -4893,6 +4978,7 @@ $("#acctBtn").onclick = ()=>{
   $("#myAcctForm").reset(); $("#myAcctErr").textContent = "";
   $("#myAcctWho").textContent = `Signed in as ${me.name || me.username}${me.name && me.username ? " ("+me.username+")" : ""} · ${roleCfg.roles[myRole()].label}`;
   showOffAcct(); $("#offAcctErr").textContent = "";
+  $("#pushAcctErr").textContent = ""; showPushAcct();
   $("#myAcctScrim").classList.add("open");
 };
 /* ---------- help ---------- */
@@ -4986,7 +5072,7 @@ window.addEventListener("iid-offline", ()=>{
 $("#closeMyAcct").onclick = ()=>$("#myAcctScrim").classList.remove("open");
 $("#signOut").onclick = ()=>{
   const o = window.__offline, n = draftPhotos().length + waitingPhotos().length;
-  const go = async ()=>{ await window.__api("POST","/api/logout"); if(o.cfg && o.mine) await o.turnOff(); location.reload(); };
+  const go = async ()=>{ await pushForgetDevice(); await window.__api("POST","/api/logout"); if(o.cfg && o.mine) await o.turnOff(); location.reload(); };
   if(!o.cfg || !o.mine){
     const out = ()=>go().catch(ex=>{ $("#myAcctErr").textContent = ex.message; });
     return memTray.length ? openConfirm("Sign out?", `<b>${plural(memTray.length,"photo")} not saved yet will be deleted.</b>`, "Sign out", out) : out();
@@ -5130,6 +5216,7 @@ update();
     }
   }catch{}
   applyWriteMode();
+  autoPush();
   /* roles: the shared config + who has which role */
   db.doc("admin/settings").onSnapshot(snap=>{
     const p = (snap.exists && snap.data().ping) || {};

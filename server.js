@@ -1,5 +1,5 @@
 // Traffic-IP — standalone server
-const VERSION = "26.12.25-32";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
+const VERSION = "26.12.25-33";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
 // No external dependencies: Node.js 22.5+ built-ins only (storage uses the built-in node:sqlite).
 "use strict";
 const http = require("http");
@@ -45,6 +45,8 @@ db.exec(`
     action TEXT NOT NULL, coll TEXT, doc_id TEXT, summary TEXT NOT NULL, before TEXT, after TEXT);
   CREATE INDEX IF NOT EXISTS changelog_at ON changelog (at);
   CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+  CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, user_id TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, added TEXT NOT NULL);
+  CREATE INDEX IF NOT EXISTS push_subs_user ON push_subs (user_id);
 `);
 const Q = {
   getDoc: db.prepare("SELECT data FROM docs WHERE coll = ? AND id = ?"),
@@ -73,6 +75,13 @@ const Q = {
   pruneLog: db.prepare("DELETE FROM changelog WHERE at < ?"),
   getMeta: db.prepare("SELECT value FROM meta WHERE key = ?"),
   putMeta: db.prepare("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value"),
+  putSub: db.prepare("INSERT INTO push_subs (endpoint, user_id, p256dh, auth, added) VALUES (?, ?, ?, ?, ?) ON CONFLICT (endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth"),
+  getSub: db.prepare("SELECT endpoint, user_id, p256dh, auth FROM push_subs WHERE endpoint = ?"),
+  delSub: db.prepare("DELETE FROM push_subs WHERE endpoint = ?"),
+  delUserSubs: db.prepare("DELETE FROM push_subs WHERE user_id = ?"),
+  userSubs: db.prepare("SELECT endpoint, user_id, p256dh, auth FROM push_subs WHERE user_id = ?"),
+  allSubs: db.prepare("SELECT endpoint, user_id, p256dh, auth FROM push_subs"),
+  countUserSubs: db.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?"),
 };
 function tx(fn) { db.exec("BEGIN IMMEDIATE"); try { const r = fn(); db.exec("COMMIT"); return r; } catch (e) { try { db.exec("ROLLBACK"); } catch {} throw e; } }
 
@@ -315,6 +324,65 @@ if (!userCount() && process.env.ADMIN_USERNAME && process.env.ADMIN_PASSWORD) {
   console.log(`Created owner account "${process.env.ADMIN_USERNAME}" from environment.`);
 }
 
+
+/* ------------------------------------------------------------------ push notifications
+   Web Push with no dependencies: VAPID (RFC 8292) and payload encryption (RFC 8291, aes128gcm).
+   Installed apps ask once for permission and sign their device up; nothing is sent yet except the
+   Account screen's test. Later features call pushTo(userIds or null, { title, body, url, tag }). */
+const PUSH_SUBJECT = process.env.PUSH_CONTACT || "https://github.com/jrl1644/Traffic-IP";
+const b64u = b => Buffer.from(b).toString("base64url");
+const fromB64u = s => Buffer.from(String(s), "base64url");
+// only real browser push services, so nobody can point the server at other addresses
+const PUSH_HOSTS = [/(^|\.)push\.apple\.com$/, /^fcm\.googleapis\.com$/, /^android\.googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)notify\.windows\.com$/];
+function pushEndpointOk(endpoint) {
+  let x; try { x = new URL(String(endpoint)); } catch { return false; }
+  if (process.env.PUSH_ALLOW_ANY_ENDPOINT === "1") return /^https?:$/.test(x.protocol);   // tests only
+  return x.protocol === "https:" && PUSH_HOSTS.some(re => re.test(x.hostname));
+}
+function vapidKeys() {
+  const have = Q.getMeta.get("vapid"); if (have) return JSON.parse(have.value);
+  const { publicKey, privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const jwk = privateKey.export({ format: "jwk" }), pub = b64u(publicKey.export({ format: "der", type: "spki" }).subarray(-65));
+  const keys = { pub, priv: jwk.d }; Q.putMeta.run("vapid", JSON.stringify(keys)); return keys;
+}
+function vapidHeader(endpoint) {
+  const { pub, priv } = vapidKeys(), pk = fromB64u(pub);
+  const key = crypto.createPrivateKey({ format: "jwk", key: { kty: "EC", crv: "P-256", d: priv, x: b64u(pk.subarray(1, 33)), y: b64u(pk.subarray(33, 65)) } });
+  const head = b64u(JSON.stringify({ typ: "JWT", alg: "ES256" }));
+  const body = b64u(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: PUSH_SUBJECT }));
+  const sig = crypto.sign("sha256", Buffer.from(head + "." + body), { key, dsaEncoding: "ieee-p1363" });
+  return `vapid t=${head}.${body}.${b64u(sig)}, k=${pub}`;
+}
+const hmac = (key, data) => crypto.createHmac("sha256", key).update(data).digest();
+function pushEncrypt(sub, text) {
+  const uaPublic = fromB64u(sub.p256dh), authSecret = fromB64u(sub.auth);
+  const ecdh = crypto.createECDH("prime256v1"), asPublic = ecdh.generateKeys(), shared = ecdh.computeSecret(uaPublic);
+  const ikm = hmac(hmac(authSecret, shared), Buffer.concat([Buffer.from("WebPush: info\0"), uaPublic, asPublic, Buffer.from([1])]));
+  const salt = crypto.randomBytes(16), prk = hmac(salt, ikm);
+  const cek = hmac(prk, Buffer.from("Content-Encoding: aes128gcm\0\x01")).subarray(0, 16);
+  const nonce = hmac(prk, Buffer.from("Content-Encoding: nonce\0\x01")).subarray(0, 12);
+  const cipher = crypto.createCipheriv("aes-128-gcm", cek, nonce);
+  const sealed = Buffer.concat([cipher.update(Buffer.concat([Buffer.from(text), Buffer.from([2])])), cipher.final(), cipher.getAuthTag()]);
+  const header = Buffer.alloc(21); salt.copy(header, 0); header.writeUInt32BE(4096, 16); header[20] = asPublic.length;
+  return Buffer.concat([header, asPublic, sealed]);
+}
+async function pushSend(sub, message) {
+  if (!pushEndpointOk(sub.endpoint)) return { gone: true };
+  try {
+    const r = await fetch(sub.endpoint, { method: "POST", signal: AbortSignal.timeout(15000), body: pushEncrypt(sub, JSON.stringify(message)),
+      headers: { "content-type": "application/octet-stream", "content-encoding": "aes128gcm", ttl: String(12 * 3600), urgency: "normal", authorization: vapidHeader(sub.endpoint) } });
+    if (r.status === 404 || r.status === 410) return { gone: true };
+    if (!r.ok) return { error: `push service ${r.status}: ${(await r.text()).slice(0, 200)}` };
+    return { ok: true };
+  } catch (e) { return { error: e.message }; }
+}
+// send to some users (array of ids) or everyone signed up (null); drops devices whose browser unsubscribed
+async function pushTo(userIds, message) {
+  const subs = userIds ? userIds.flatMap(id => Q.userSubs.all(id)) : Q.allSubs.all();
+  const results = await Promise.all(subs.map(s => pushSend(s, { url: "/", ...message })));
+  subs.forEach((s, i) => { if (results[i].gone) Q.delSub.run(s.endpoint); });
+  return results;
+}
 
 /* ------------------------------------------------------------------ ping checks
    Admins turn this on under Settings. The server pings every device IP with the system
@@ -594,6 +662,33 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    /* --- push notifications: this device signs up, signs off, or asks for a test --- */
+    if (p === "/api/push/key" && req.method === "GET") return send(res, 200, { publicKey: vapidKeys().pub });
+    if (p === "/api/push/subscribe" && req.method === "POST") {
+      const b = await readBody(req), endpoint = String(b.endpoint || ""), p256dh = String(b.keys?.p256dh || ""), auth = String(b.keys?.auth || "");
+      if (!pushEndpointOk(endpoint) || endpoint.length > 1000) return err(res, 400, "invalid_argument", "This browser's notification service isn't supported.");
+      if (!/^[A-Za-z0-9_-]{80,100}$/.test(p256dh) || !/^[A-Za-z0-9_-]{16,30}$/.test(auth)) return err(res, 400, "invalid_argument", "That notification sign-up looks broken. Try turning notifications on again.");
+      Q.putSub.run(endpoint, u.id, p256dh, auth, new Date().toISOString());
+      return send(res, 200, { ok: true, devices: Q.countUserSubs.get(u.id).n });
+    }
+    if (p === "/api/push/unsubscribe" && req.method === "POST") {
+      const b = await readBody(req), s = Q.getSub.get(String(b.endpoint || ""));
+      if (s && s.user_id === u.id) Q.delSub.run(s.endpoint);
+      return send(res, 200, { ok: true, devices: Q.countUserSubs.get(u.id).n });
+    }
+    if (p === "/api/push/status" && req.method === "POST") {
+      const b = await readBody(req), s = Q.getSub.get(String(b.endpoint || ""));
+      return send(res, 200, { thisDevice: !!(s && s.user_id === u.id), devices: Q.countUserSubs.get(u.id).n });
+    }
+    if (p === "/api/push/test" && req.method === "POST") {
+      const b = await readBody(req), s = Q.getSub.get(String(b.endpoint || ""));
+      if (!s || s.user_id !== u.id) return err(res, 400, "failed_precondition", "This device isn't signed up for notifications.");
+      const r = await pushSend(s, { title: "Traffic-IP", body: "Notifications are working on this device.", tag: "test", url: "/" });
+      if (r.gone) { Q.delSub.run(s.endpoint); return err(res, 400, "failed_precondition", "This device's notification sign-up has expired. Turn notifications on again."); }
+      if (r.error) return err(res, 502, "unavailable", "The notification service didn't accept it: " + r.error);
+      return send(res, 200, { ok: true });
+    }
+
     /* --- ping status (everyone signed in) and "check now" --- */
     if (p === "/api/ping" && req.method === "GET") return send(res, 200, pingPayload());
     if (p === "/api/ping/run" && req.method === "POST") {
@@ -644,7 +739,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method === "DELETE") {
         if (t.owner) return err(res, 400, "invalid_argument", "The owner account can't be deleted.");
         if (t.id === u.id) return err(res, 400, "invalid_argument", "You can't delete your own account.");
-        tx(() => { Q.delUser.run(id); Q.delUserSessions.run(id, ""); });
+        tx(() => { Q.delUser.run(id); Q.delUserSessions.run(id, ""); Q.delUserSubs.run(id); });
         logChange(u, "account", "users", id, `Deleted account ${t.username}`);
         kickUser(id); broadcast({ type: "users" });
         return send(res, 200, { ok: true });
