@@ -101,6 +101,14 @@
   .laykey td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
   .btn.sm{padding:5px 10px;font-size:13px;min-height:0}
   .laybtn{white-space:nowrap}
+  .instmodal{max-width:440px}
+  .instmodal h2{margin:0 0 6px}
+  .instmodal ol.steps{list-style:none;counter-reset:st;padding:0;margin:14px 0 6px}
+  .instmodal ol.steps li{counter-increment:st;display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
+  .instmodal ol.steps li:first-child{border-top:none}
+  .instmodal ol.steps li::before{content:counter(st);flex:none;width:26px;height:26px;border-radius:50%;background:var(--banner, var(--sign));color:var(--banner-ink, #fff);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .instmodal .shareic{width:19px;height:19px;vertical-align:-4px;color:#0a84ff}
+  .instmodal .note{font-size:13.5px;color:var(--muted);margin:8px 0 0}
   .clipic{width:1.05em;height:1.05em;vertical-align:-.18em;display:inline-block}
   .printic{width:18px;height:18px;display:block}
   .ghead .gact .printbtn{display:inline-flex;align-items:center;justify-content:center}
@@ -575,6 +583,7 @@
     <button class="btn" id="poolsBtn">Address pools</button>
     <button class="btn" id="addInterBtn">+ Add intersection</button>
     <div class="menusep" aria-hidden="true"></div>
+    <button class="btn hidden" id="installBtn" type="button">📲 Install app</button>
     <button class="btn" id="helpBtn" type="button">Help</button>
     <button class="btn" id="themeBtn" type="button" title="Theme"></button>
   </nav>
@@ -738,6 +747,12 @@
 </div>
 
 <!-- Custom device fields (admins; opened from the device form) -->
+<div class="scrim" id="installScrim">
+  <div class="modal instmodal" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <div id="installBody"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn primary" type="button" id="installOk">Got it</button></div>
+  </div>
+</div>
 <div class="scrim" id="cfScrim">
   <div class="modal" style="max-width:620px">
     <h2>Custom device fields</h2>
@@ -1028,6 +1043,7 @@
 <p>Don't use the IP address to work out where something is. Addresses weren't given out by location.</p></div></details>
     <details class="helpt" id="help-names"><summary>Avoid duplicate intersections</summary><div><p>Search for both streets before you add an intersection. It may already be there under another spelling.</p>
 <p>If the same place is listed twice, tap <b>Edit</b> on the one to remove and give it exactly the same street names as the one to keep. The app offers to move its devices and files across and remove the old one. Never do this with the NB and SB sides of an interchange.</p></div></details>
+    <details class="helpt" id="help-install"><summary>Install Traffic-IP on your phone</summary><div><p>On a phone or tablet, open <b>⚙</b> and tap <b>📲 Install app</b> for the steps on that device. In short:</p><ul><li><b>iPhone / iPad:</b> in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>.</li><li><b>Android:</b> in Chrome tap <b>⋮</b>, then <b>Install app</b> (or <b>Add to Home screen</b>). Some phones show an Install prompt straight away.</li></ul><p>Open it from the new icon and sign in. The installed app opens full screen, and it's what <b>offline access</b> uses. Once it's installed, the menu item goes away.</p></div></details>
     <details class="helpt" id="help-layout-draw"><summary>Draw an intersection layout</summary><div><p>Tap <b>🚦 Layout</b> on the intersection, then go through the steps:</p>
 <ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name (long names are shortened, like “Southeast Mill Plain Boulevard” → “SE Mill Plain Blvd”). With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like. Tap the corner where the cabinet is, then drag <b>CAB</b> to the exact spot.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channels for each lane — stop bar (drawn blue) and advance (drawn red, further back). Give two lanes side by side the same channel and it's drawn as one box across both.</li></ol>
 <p>Made a mistake? <b>↶ Undo</b> steps back one change at a time, until you save.</p>
@@ -1173,7 +1189,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-23";
+const APP_VERSION = "26.12.25-24";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -3244,7 +3260,7 @@ document.addEventListener("keydown", e=>{
   if(e.key==="Escape"){
     if(!$("#colMenu").classList.contains("hidden")){ $("#colMenu").classList.add("hidden"); $("#colBtn").setAttribute("aria-expanded", false); return; }
     // close the top-most dialog first
-    const closers = [["#delScrim", closeConfirm], ["#layScrim", ()=>closeLayout()], ["#camScrim", closeCamera], ["#helpScrim", closeHelp], ["#photoScrim", closePhoto], ["#filesScrim", closeFiles], ["#cfScrim", closeCfManager],
+    const closers = [["#installScrim", closeInstall], ["#delScrim", closeConfirm], ["#layScrim", ()=>closeLayout()], ["#camScrim", closeCamera], ["#helpScrim", closeHelp], ["#photoScrim", closePhoto], ["#filesScrim", closeFiles], ["#cfScrim", closeCfManager],
       ["#printScrim", closePrint], ["#myAcctScrim", ()=>$("#myAcctScrim").classList.remove("open")], ["#devListScrim", closeDevList], ["#adminScrim", closeAdmin]];
     for(const [sel, close] of closers) if($(sel).classList.contains("open")) return close();
     closeEdit(); closeInter(); closePools();
@@ -3252,6 +3268,47 @@ document.addEventListener("keydown", e=>{
   if(e.key==="/" && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)){ e.preventDefault(); $("#qi").focus(); }
 });
 ["#editScrim","#interScrim","#delScrim","#poolScrim","#devListScrim","#adminScrim"].forEach(s=>$(s).addEventListener("mousedown",e=>{ if(e.target===$(s)) $(s).classList.remove("open"); }));
+
+/* ---------- install as an app (phones and tablets) ---------- */
+// Android browsers that support it hand us an install prompt; iPhone and iPad need the steps shown.
+let installPrompt = null;
+const UA = navigator.userAgent;
+const isIOS = /iPad|iPhone|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);   // iPads say "Macintosh"
+const isAndroid = /Android/i.test(UA);
+const runningAsApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function updateInstall(){ $("#installBtn").classList.toggle("hidden", runningAsApp() || !(isIOS || isAndroid || installPrompt && document.body.classList.contains("mobile"))); }
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; updateInstall(); });
+addEventListener("appinstalled", () => { installPrompt = null; updateInstall(); toast("Traffic-IP is installed — open it from your home screen"); });
+matchMedia("(display-mode: standalone)").addEventListener?.("change", updateInstall);
+const SHARE_IC = `<svg class="shareic" viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M8 7l4-4 4 4M7 11H5.5A1.5 1.5 0 0 0 4 12.5v7A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function installSteps(){
+  const after = `<p class="note">Installed, it opens full screen without the browser bars and stays signed in. It's also needed for <b>offline access</b> (⚙ → Account).</p>`;
+  if(isIOS){
+    const iPad = /iPad/.test(UA) || /Macintosh/.test(UA), otherBrowser = /CriOS|FxiOS|EdgiOS/.test(UA);
+    return `<h2 id="installTitle">Put Traffic-IP on your home screen</h2><p class="hint" style="margin:0">It opens like any other app.</p>
+      <ol class="steps">
+        <li><span>Tap the Share button ${SHARE_IC} ${otherBrowser ? "next to the address bar" : iPad ? "at the top of the screen" : "at the bottom of the screen"}.</span></li>
+        <li><span>Scroll down and tap <b>Add to Home Screen</b>.</span></li>
+        <li><span>Tap <b>Add</b>. Then open <b>Traffic-IP</b> from your home screen and sign in.</span></li>
+      </ol>
+      <p class="note">Don't see Add to Home Screen? Tap <b>Edit Actions</b> at the bottom of the Share list and add it.${otherBrowser ? " If it isn't offered in this browser, open Traffic-IP in <b>Safari</b>." : ""}</p>${after}`;
+  }
+  return `<h2 id="installTitle">Install Traffic-IP on your phone</h2><p class="hint" style="margin:0">It opens like any other app.</p>
+    <ol class="steps">
+      <li><span>Tap the browser menu <b>⋮</b> (top right in Chrome).</span></li>
+      <li><span>Tap <b>Install app</b> or <b>Add to Home screen</b>.</span></li>
+      <li><span>Tap <b>Install</b>. Then open <b>Traffic-IP</b> from your home screen.</span></li>
+    </ol>
+    <p class="note">In Samsung Internet, tap the menu <b>☰</b>, then <b>Add page to</b> → <b>Home screen</b>.</p>${after}`;
+}
+function closeInstall(){ $("#installScrim").classList.remove("open"); }
+$("#installBtn").addEventListener("click", async () => {
+  if(installPrompt){ const p = installPrompt; installPrompt = null; p.prompt(); await p.userChoice.catch(() => null); updateInstall(); return; }
+  $("#installBody").innerHTML = installSteps(); $("#installScrim").classList.add("open"); $("#installOk").focus();
+});
+$("#installOk").addEventListener("click", closeInstall);
+$("#installScrim").addEventListener("mousedown", e => { if(e.target===$("#installScrim")) closeInstall(); });
+updateInstall();
 
 /* ---------- device list (dropdown choices) ---------- */
 const sortedOpts = () => [...deviceOpts].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
