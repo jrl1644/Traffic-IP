@@ -126,6 +126,7 @@
   .instmodal .note{font-size:13.5px;color:var(--muted);margin:8px 0 0}
   .instmodal .iosblue{color:#0a84ff;font-weight:700}
   .instmodal ul.perks{list-style:none;padding:0;margin:10px 0 4px}
+  .instmodal .appic{width:1.25em;height:1.25em;border-radius:22%;vertical-align:-.26em;margin:0 .28em 0 .05em;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
   /* first-run version: compact so it fits a phone screen */
   .instmodal.compact h2{font-size:20px;margin:0 0 4px}
   .instmodal.compact ul.perks{margin:6px 0 0}
@@ -1275,7 +1276,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-41";
+const APP_VERSION = "26.12.25-42";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -3478,6 +3479,7 @@ function updateInstall(){ const hide = runningAsApp() || !(isIOS || isAndroid ||
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; updateInstall(); });
 addEventListener("appinstalled", () => { installPrompt = null; updateInstall(); toast("Traffic-IP is installed — open it from your home screen"); });
 matchMedia("(display-mode: standalone)").addEventListener?.("change", updateInstall);
+const APP_ICON = `<img class="appic" src="/apple-touch-icon.png" alt="" width="28" height="28">`;
 const MENU_IC = `<svg class="shareic menuic" viewBox="0 0 24 24" aria-label="menu"><path d="M4 7h16M4 12h16M4 17h11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 const ADDHOME_IC = `<svg class="shareic menuic" viewBox="0 0 24 24" aria-label="Add to Home Screen icon"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 8v8M8 12h8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
 const SHARE_IC = `<svg class="shareic" viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M8 7l4-4 4 4M7 11H5.5A1.5 1.5 0 0 0 4 12.5v7A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -3489,7 +3491,7 @@ function installSteps(){
       ? `<li><span>Tap the Share button ${SHARE_IC} next to the address bar.</span></li>`
       : `<li><span>Tap the menu button ${MENU_IC} (three lines) next to the address bar ${iPad ? "at the top of the screen" : "at the bottom of the screen"}.</span></li>
          <li><span>Tap <b>Share</b> ${SHARE_IC}.</span></li>`;
-    return `<h2 id="installTitle">Put Traffic-IP on your home screen</h2><p class="hint" style="margin:0">It opens like any other app.</p>
+    return `<h2 id="installTitle">Put ${APP_ICON}Traffic-IP on your home screen</h2><p class="hint" style="margin:0">It opens like any other app.</p>
       <ol class="steps">
         ${first}
         <li><span>Scroll down and tap <span style="white-space:nowrap">${ADDHOME_IC} <b>Add to Home Screen</b></span>.${otherBrowser ? "" : " If you don't see it, tap <b class=\"iosblue\">View More</b> first."}</span></li>
@@ -3498,7 +3500,7 @@ function installSteps(){
       ${otherBrowser ? "" : `<p class="note">No three-line button? On older iPhones the Share button ${SHARE_IC} is right in the toolbar — start with that.</p>`}
       <p class="note">Don't see Add to Home Screen? Tap <b>Edit Actions</b> at the bottom of the Share list and add it.${otherBrowser ? " If it isn't offered in this browser, open Traffic-IP in <b>Safari</b>." : ""}</p>${after}`;
   }
-  return `<h2 id="installTitle">Install Traffic-IP on your phone</h2><p class="hint" style="margin:0">It opens like any other app.</p>
+  return `<h2 id="installTitle">Install ${APP_ICON}Traffic-IP on your phone</h2><p class="hint" style="margin:0">It opens like any other app.</p>
     <ol class="steps">
       <li><span>Tap the browser menu <b>⋮</b> (top right in Chrome).</span></li>
       <li><span>Tap <b>Install app</b> or <b>Add to Home screen</b>.</span></li>
@@ -3512,7 +3514,7 @@ const INSTALL_ASKED = "traffic-ip-install-asked";
 // short version for the first-run screen: everything fits on a phone screen without scrolling
 function installPerks(){
   const unlock = isIOS ? "Face ID" : "Face or fingerprint";
-  return `<h2 id="installTitle">Get the Traffic-IP app</h2>
+  return `<h2 id="installTitle">Get the ${APP_ICON}Traffic-IP app</h2>
     <ul class="perks">
       <li><span class="pi">📲</span><span><b>Opens like an app</b> from your home screen</span></li>
       <li><span class="pi">🔒</span><span><b>${unlock} unlock</b> for offline access</span></li>
