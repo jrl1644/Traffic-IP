@@ -1253,7 +1253,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-36";
+const APP_VERSION = "26.12.25-37";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -2408,7 +2408,7 @@ async function saveLayout(){
   finally{ btn.disabled = false; if(layInter) renderLayout(); }
 }
 /* ---------- copy a layout between intersections ---------- */
-// street names on the legs follow the intersection: a leg named after the source's first street gets the target's first street
+// street names never come along: each leg gets the matching street of the intersection it's copied to
 function retargetLayout(src, from, to){
   const out = cloneLayout(src); delete out.fileId; delete out.updated; delete out.by;
   const k = x => norm(plainStreet(fixStreet(abbrevStreet(String(x||"")))));
@@ -2416,7 +2416,16 @@ function retargetLayout(src, from, to){
   const fs = [from.street1, from.street2], ts = [to.street1, to.street2], map = [];
   fs.forEach(f => { const j = ts.findIndex(t => t && k(t) === k(f)); if(j >= 0){ map.push([f, ts[j]]); ts[j] = null; } });
   fs.filter(f => !map.some(([a]) => a===f)).forEach(f => { const j = ts.findIndex(Boolean); if(j >= 0){ map.push([f, ts[j]]); ts[j] = null; } });
-  out.legs.forEach(l => { const hit = map.find(([a]) => a && k(l.name) === k(a)); if(hit) l.name = abbrevStreet(plainStreet(hit[1])); });
+  // which of the source's two streets each leg is on: by name, else by running the same way as a leg that matched
+  const sameAxis = (a, b) => { const d = angDiff(a, b); return d < 30 || d > 150; };
+  const legs = out.legs, which = legs.map(l => fs.findIndex(f => f && k(l.name) === k(f)));
+  legs.forEach((l, i) => { if(which[i] < 0){ const m = legs.findIndex((o, j) => which[j] >= 0 && sameAxis(o.bearing, l.bearing)); if(m >= 0) which[i] = which[m]; } });
+  if(which.every(w => w < 0) && legs.length){   // no names to go by: the first leg's direction is the first street, the crossing direction the second
+    const a0 = legs[0].bearing; legs.forEach((l, i) => { which[i] = sameAxis(l.bearing, a0) ? 0 : 1; });
+  }
+  legs.forEach((l, i) => { if(which[i] < 0){ const used = new Set(which.filter(w => w >= 0)); if(used.size === 1) which[i] = used.has(0) ? 1 : 0; } });
+  // never carry a name over from the other intersection: a leg we can't place is left unnamed (the drawing shows its side)
+  legs.forEach((l, i) => { const target = which[i] >= 0 ? map.find(([a]) => a === fs[which[i]])?.[1] : ""; l.name = target ? abbrevStreet(plainStreet(target)) : ""; });
   return out;
 }
 let layCopyTab = "from", layCopyPick = new Set();
