@@ -90,6 +90,13 @@
   [data-theme="dark"] .laychip{color:#8db8f0}
   .laychip button{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
   .laydetin{width:72px}
+  .laydetrow{row-gap:8px}
+  .laydetgrp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-right:10px}
+  .laydetkind{font-size:12px;font-weight:700;padding:2px 7px;border-radius:5px}
+  .laydetkind.det{color:#1a5fb4;background:rgba(26,95,180,.10)}
+  .laydetkind.adv{color:#c01c28;background:rgba(192,28,40,.10)}
+  .laychip.adv{background:rgba(192,28,40,.12);color:#c01c28}
+  [data-theme="dark"] .laydetkind.det{color:#8db8f0} [data-theme="dark"] .laydetkind.adv,[data-theme="dark"] .laychip.adv{color:#f28b94}
   .laykey{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}
   .laykey th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:4px 6px;border-bottom:1px solid var(--line)}
   .laykey td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -994,7 +1001,7 @@
     <details class="helpt" id="help-names"><summary>Avoid duplicate intersections</summary><div><p>Search for both streets before you add an intersection. It may already be there under another spelling.</p>
 <p>If the same place is listed twice, tap <b>Edit</b> on the one to remove and give it exactly the same street names as the one to keep. The app offers to move its devices and files across and remove the old one. Never do this with the NB and SB sides of an interchange.</p></div></details>
     <details class="helpt" id="help-layout-draw"><summary>Draw an intersection layout</summary><div><p>Tap <b>🚦 Layout +</b> on the intersection, then go through the steps:</p>
-<ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name (long names are shortened, like “Southeast Mill Plain Boulevard” → “SE Mill Plain Blvd”). With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like. Tap the corner where the cabinet is, then drag <b>CAB</b> to the exact spot.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channel for each lane.</li></ol>
+<ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name (long names are shortened, like “Southeast Mill Plain Boulevard” → “SE Mill Plain Blvd”). With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like. Tap the corner where the cabinet is, then drag <b>CAB</b> to the exact spot.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channels for each lane — stop bar (drawn blue) and advance (drawn red, further back).</li></ol>
 <p>Made a mistake? <b>↶ Undo</b> steps back one change at a time, until you save.</p>
 <p>Saving keeps the drawing with the intersection and adds a picture of it to <b>📎 Files</b> as a detector layout, so it's on phones with offline access. Tap <b>🚦 Layout</b> any time to view, print or edit it.</p></div></details>
     <details class="helpt" id="help-cellular"><summary>Cellular sites: one IP, separate ports</summary><div><p>Some intersections connect through a cellular modem, so every device there uses the same IP address, each on its own port.</p>
@@ -1140,7 +1147,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-12";
+const APP_VERSION = "26.12.25-13";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -1874,7 +1881,7 @@ function layoutSvg(lay, inter, opts={}){
   if(!legs.length) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"><text x="100" y="60" text-anchor="middle" font-family="Arial" font-size="12" fill="#666">Add the legs to see the drawing</text></svg>`;
   const parts = [], labels = [], ext = [];
   const keep = p => (ext.push(p), p);
-  const INK = "#222", DET = "#1a5fb4", PH = "#a3190f", CAB = "#0b6b3a";
+  const INK = "#222", DET = "#1a5fb4", ADV = "#c01c28", PH = "#a3190f", CAB = "#0b6b3a";
   // intersection area and curb returns
   const corners = [];
   const area = [];
@@ -1893,7 +1900,10 @@ function layoutSvg(lay, inter, opts={}){
   corners.forEach(c => { if(legs.length > 1) parts.push(c.gap >= 150 ? `<line x1="${c.a[0].toFixed(1)}" y1="${c.a[1].toFixed(1)}" x2="${c.b[0].toFixed(1)}" y2="${c.b[1].toFixed(1)}" stroke="${INK}" stroke-width="1.4"/>` : `<path d="M${pt(c.a)} Q${pt(c.ctrl)} ${pt(c.b)}" fill="none" stroke="${INK}" stroke-width="1.4"/>`); });
   // legs
   for(const g of legs){
-    const L = g.l, top = -(R + LEGLEN), stopY = -g.stop, exitY = R + (L.xwalk ? 11 : 2);   // exit lane lines start past the crosswalk
+    const L = g.l, stopY = -g.stop, exitY = R + (L.xwalk ? 11 : 2);
+    const maxDet = Math.max(0, ...L.lanes.map(x=>(x.det||[]).length)), maxAdv = Math.max(0, ...L.lanes.map(x=>(x.adv||[]).length));
+    // a longer leg when advance detectors need the room
+    const top = -(R + Math.max(LEGLEN, (g.stop - R) + 3 + maxDet*13 + 14 + 28 + maxAdv*14 + 22));   // exit lane lines start past the crosswalk
     const W = (x, y) => keep(toWorld(g, x, y));
     const line = (x1,y1,x2,y2,extra="") => parts.push(`<line x1="${W(x1,y1)[0].toFixed(1)}" y1="${W(x1,y1)[1].toFixed(1)}" x2="${W(x2,y2)[0].toFixed(1)}" y2="${W(x2,y2)[1].toFixed(1)}" stroke="${INK}" ${extra}/>`);
     // road surface and edges
@@ -1911,8 +1921,7 @@ function layoutSvg(lay, inter, opts={}){
     // crosswalk and stop bar
     if(L.xwalk){ line(-g.left, -R-1.5, g.right, -R-1.5, `stroke-width="0.9"`); line(-g.left, -R-9.5, g.right, -R-9.5, `stroke-width="0.9"`); }
     if(g.nIn) line(-g.left, stopY, -g.med/2, stopY, `stroke-width="2.2"`);
-    // lanes: detectors behind the stop bar, then the arrow, then the phase
-    const maxDet = Math.max(0, ...L.lanes.map(x=>(x.det||[]).length));
+    // lanes: stop-bar detectors (blue) behind the stop bar, then the arrow, the phase, and advance detectors (red)
     L.lanes.forEach((ln, k) => {
       const cx = -(g.med/2 + (k+0.5)*LW);
       (ln.det||[]).forEach((ch, d) => {
@@ -1923,8 +1932,14 @@ function layoutSvg(lay, inter, opts={}){
       });
       const ay = stopY - 3 - maxDet*13 - 14;
       const a = g.screen;
-      parts.push(`<g transform="translate(${pt(W(cx, ay))}) rotate(${a})" fill="none" stroke="${INK}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${arrowPaths(ln.m).map(d=>`<path d="${d}"/>`).join("")}</g>`);
       const phs = [...new Set([...ln.m].map(c => L.ph[c]).filter(Boolean))];
+      parts.push(`<g transform="translate(${pt(W(cx, ay))}) rotate(${a})" fill="none" stroke="${INK}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${arrowPaths(ln.m).map(d=>`<path d="${d}"/>`).join("")}</g>`);
+      (ln.adv||[]).forEach((ch, d) => {
+        const y0 = ay - 28 - d*14, y1 = y0 - 10;
+        parts.push(`<polygon points="${[W(cx-4.6,y0),W(cx+4.6,y0),W(cx+4.6,y1),W(cx-4.6,y1)].map(pt).join(" ")}" fill="rgba(192,28,40,.10)" stroke="${ADV}" stroke-width="1"/>`);
+        const c = W(cx, (y0+y1)/2);
+        labels.push(`<text x="${c[0].toFixed(1)}" y="${(c[1]+2.6).toFixed(1)}" text-anchor="middle" font-size="${String(ch).length > 2 ? 5.2 : 6.6}" font-weight="700" fill="${ADV}">${esc(ch)}</text>`);
+      });
       if(phs.length){ const p = W(cx, ay - 19); labels.push(`<text x="${p[0].toFixed(1)}" y="${(p[1]+2.7).toFixed(1)}" text-anchor="middle" font-size="${phs.length > 1 ? 6 : 7.5}" font-weight="700" fill="${PH}">${esc(phs.map(x=>/^\d+$/.test(x) ? "Ø"+x : x).join("/"))}</text>`); }
     });
     // crosswalk phase, outside the road edge on the approach side
@@ -1995,7 +2010,8 @@ function layoutKeyHtml(lay){
     const mv = legMoves(l), cells = [];
     for(const [c, nm] of [["L","Left"],["T","Through"],["R","Right"],["U","U-turn"]]) if(mv.has(c) && l.ph[c]) cells.push(`${nm} Ø${esc(l.ph[c])}`);
     if(l.xwalk && l.ph.P) cells.push(`Ped Ø${esc(l.ph.P)}`);
-    const dets = l.lanes.map((x,k)=>(x.det||[]).length ? `lane ${k+1} (${esc(x.m)}): ${x.det.map(esc).join(", ")}` : "").filter(Boolean);
+    const dets = l.lanes.map((x,k)=>{ const sb = (x.det||[]), ad = (x.adv||[]); if(!sb.length && !ad.length) return "";
+      return `lane ${k+1} (${esc(x.m)}): ${[sb.length ? `stop bar <b style="color:#1a5fb4">${sb.map(esc).join(", ")}</b>` : "", ad.length ? `advance <b style="color:#c01c28">${ad.map(esc).join(", ")}</b>` : ""].filter(Boolean).join("; ")}`; }).filter(Boolean);
     rows.push(`<tr><td><b>${esc(abbrevStreet(l.name) || "")}</b><br><span style="color:#555">${esc(legSide(l))}${l.lanes.length ? ` · ${esc(approachName(l))}` : ""}</span></td><td>${l.lanes.map(x=>esc(x.m)).join(" | ") || "exit only"}</td><td>${cells.join(", ") || "—"}</td><td>${dets.join("<br>") || "—"}</td></tr>`);
   }
   let cab = "";
@@ -2074,7 +2090,7 @@ function openLayout(key, mode){
   if(layMode==="edit" && (!can("inters.edit") || offline())) layMode = i.layout ? "view" : "none";
   if(layMode==="none") return toast(offline() ? "Layouts can be drawn with a connection." : "Only people who can edit intersections can draw a layout.");
   lay = i.layout ? cloneLayout(i.layout) : defaultLayout(i);
-  lay.legs.forEach(l => { l.lanes ||= []; l.lanes.forEach(x => x.det ||= []); l.ph ||= {L:"",T:"",R:"",U:"",P:""}; });
+  lay.legs.forEach(l => { l.lanes ||= []; l.lanes.forEach(x => { x.det ||= []; x.adv ||= []; }); l.ph ||= {L:"",T:"",R:"",U:"",P:""}; });
   layStep = layMode==="view" ? 5 : 0; layDirty = false;
   layResetHistory();
   $("#layErr").textContent = "";
@@ -2184,13 +2200,16 @@ function panelPhases(){
   return head + `<div class="laytablewrap"><table class="laytable"><thead><tr><th>Approach</th><th>Left</th><th>Through</th><th>Right</th><th>U-turn</th><th>Crosswalk</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function panelDets(){
-  return `<p class="hint layhelp">Type the controller's detector channel (input) for each detection zone, from the stop bar back. It's saved when you move to the next box. A lane can have several.</p>
+  const group = (x, k, kind) => { const list = x[kind] || [];
+    return `<span class="laydetgrp" data-kind="${kind}"><span class="laydetkind ${kind}">${kind==="det" ? "Stop bar" : "Advance"}</span>
+      <span class="laychips">${list.map((ch,d)=>`<span class="laychip ${kind}">${esc(ch)}<button type="button" data-deldet="${d}" data-kind="${kind}" aria-label="Remove ${kind==="det" ? "stop-bar" : "advance"} channel ${esc(ch)}">×</button></span>`).join("")}</span>
+      <input class="laydetin" data-kind="${kind}" inputmode="numeric" maxlength="6" placeholder="Ch #" aria-label="${kind==="det" ? "Stop-bar" : "Advance"} detector channel for lane ${k+1}"><button type="button" class="btn sm" data-adddet="${kind}" tabindex="-1">Add</button></span>`; };
+  return `<p class="hint layhelp">Type the controller's detector channel (input) for each zone: <b style="color:#1a5fb4">stop bar</b> detectors at the stop line, and <b style="color:#c01c28">advance</b> detectors further back. A channel is saved when you move to the next box. A lane can have several of each.</p>
   ${layLegsSorted().filter(l=>l.lanes.length).map(l=>`<div class="laycard" data-leg="${l.id}">
     <div class="laycardh"><b>${esc(l.name || legSide(l))}</b> <span class="hint">${esc(approachName(l))}</span></div>
     ${l.lanes.map((x,k)=>{ const ph = [...new Set([...x.m].map(c=>l.ph[c]).filter(Boolean))];
       return `<div class="laydetrow" data-lane="${k}"><span class="laydetlbl">Lane ${k+1} <span class="hint">${esc(x.m)}${ph.length ? " · Ø" + esc(ph.join("/")) : ""}</span></span>
-        <span class="laychips">${x.det.map((ch,d)=>`<span class="laychip">${esc(ch)}<button type="button" data-deldet="${d}" aria-label="Remove channel ${esc(ch)}">×</button></span>`).join("")}</span>
-        <input class="laydetin" inputmode="numeric" maxlength="6" placeholder="Ch #" aria-label="Detector channel for lane ${k+1}"><button type="button" class="btn sm" data-adddet="1" tabindex="-1">Add</button></div>`; }).join("")}
+        ${group(x, k, "det")}${group(x, k, "adv")}</div>`; }).join("")}
   </div>`).join("") || `<p class="hint">Add approach lanes first.</p>`}`;
 }
 function panelReview(){
@@ -2320,10 +2339,10 @@ $("#layScrim").addEventListener("click", e=>{
     else swapPhases(lay, nema.dataset.nema==="main" ? [["2","6"],["1","5"]] : [["4","8"],["3","7"]]);
     layChanged(); return renderLayout();
   }
-  if(t.closest("[data-adddet]")){ const row = t.closest("[data-lane]"), inp = row.querySelector(".laydetin"), ch = inp.value.trim(); if(!ch) return inp.isConnected && inp.focus();
-    inp.value = ""; legOf(t).lanes[+row.dataset.lane].det.push(ch); layChanged(); renderLayout();
-    const again = $(`#layPanel [data-leg="${legOf(t)?.id}"] [data-lane="${row.dataset.lane}"] .laydetin`); again?.focus(); return; }
-  const dd = t.closest("[data-deldet]"); if(dd){ const row = t.closest("[data-lane]"); legOf(t).lanes[+row.dataset.lane].det.splice(+dd.dataset.deldet, 1); layChanged(); return renderLayout(); }
+  const addB = t.closest("[data-adddet]"); if(addB){ const kind = addB.dataset.adddet==="adv" ? "adv" : "det", row = t.closest("[data-lane]"), inp = row.querySelector(`.laydetin[data-kind="${kind}"]`), ch = inp.value.trim(); if(!ch) return inp.isConnected && inp.focus();
+    inp.value = ""; const ln = legOf(t).lanes[+row.dataset.lane]; (ln[kind] ||= []).push(ch); layChanged(); renderLayout();
+    $(`#layPanel [data-leg="${legOf(t)?.id}"] [data-lane="${row.dataset.lane}"] .laydetin[data-kind="${kind}"]`)?.focus(); return; }
+  const dd = t.closest("[data-deldet]"); if(dd){ const row = t.closest("[data-lane]"), kind = dd.dataset.kind==="adv" ? "adv" : "det"; legOf(t).lanes[+row.dataset.lane][kind].splice(+dd.dataset.deldet, 1); layChanged(); return renderLayout(); }
 });
 $("#layScrim").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.classList.contains("laydetin")){ e.preventDefault(); e.target.nextElementSibling?.click(); } });
 /* a channel typed in a detector box is saved as soon as you move on (next lane, phone keyboard "Next", or the wizard's Next),
@@ -2333,8 +2352,9 @@ $("#layScrim").addEventListener("focusout", e=>{
   const ch = inp.value.trim(); if(!ch) return;
   const row = inp.closest("[data-lane]"), l = legOf(inp); if(!row || !l) return;
   const next = e.relatedTarget, nextRow = next?.closest?.("[data-lane]"), nextLeg = next?.closest?.("[data-leg]")?.dataset.leg;
-  const goTo = next?.classList?.contains("laydetin") && nextRow ? `#layPanel [data-leg="${nextLeg}"] [data-lane="${nextRow.dataset.lane}"] .laydetin` : "";
-  l.lanes[+row.dataset.lane].det.push(ch); inp.value = "";
+  const goTo = next?.classList?.contains("laydetin") && nextRow ? `#layPanel [data-leg="${nextLeg}"] [data-lane="${nextRow.dataset.lane}"] .laydetin[data-kind="${next.dataset.kind}"]` : "";
+  const kind = inp.dataset.kind==="adv" ? "adv" : "det", ln = l.lanes[+row.dataset.lane];
+  (ln[kind] ||= []).push(ch); inp.value = "";
   layChanged();
   // the wizard's own buttons re-draw the step themselves; otherwise re-draw now and put the cursor back where it was going
   if(next && next.closest && next.closest(".layfoot, .laysteps")) return;
