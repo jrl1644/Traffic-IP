@@ -916,7 +916,12 @@
 <p>Don't use the IP address to work out where something is. Addresses weren't given out by location.</p></div></details>
     <details class="helpt" id="help-names"><summary>Avoid duplicate intersections</summary><div><p>Search for both streets before you add an intersection. It may already be there under another spelling.</p>
 <p>If the same place is listed twice, tap <b>Edit</b> on the one to remove and give it exactly the same street names as the one to keep. The app offers to move its devices and files across and remove the old one. Never do this with the NB and SB sides of an interchange.</p></div></details>
+    <details class="helpt" id="help-cellular"><summary>Cellular sites: one IP, separate ports</summary><div><p>Some intersections connect through a cellular modem, so every device there uses the same IP address, each on its own port.</p>
+<ol><li>Tap <b>Edit</b> on the intersection and tick <b>Cellular connection</b>. The bar shows <b>📶 Cellular</b>.</li><li>Tap <b>+ Device</b>. The IP is filled in with the site's address and the next free port, like <code>166.130.10.20:8002</code>. Change the port if the device uses a different one.</li></ol>
+<p>Only devices at the same cellular intersection can share an IP. Anywhere else, each device needs its own. To see ports in their own column, tick <b>Port</b> under <b>Columns</b>.</p></div></details>
     <h3 class="saOnly">Fixing problems</h3>
+    <details class="helpt saOnly" id="help-synced"><summary>Is what I see up to date?</summary><div><p>Look at the bottom of the page, above the name.</p>
+<ul><li><b>Green, "Successful":</b> you're connected and seeing the latest. The time updates about every 30 seconds.</li><li><b>Red, "Sync failed":</b> the connection dropped. It shows when the last good sync was, so changes made since then by others won't show yet. The app keeps trying and turns green on its own once the signal is back.</li></ul></div></details>
     <details class="helpt saOnly" id="help-unlock"><summary>It won't unlock without a signal</summary><div><p>The passkey was probably saved in Chrome, which needs a connection. Once you have signal:</p>
 <ol><li>Open the app and let any waiting photos upload.</li><li>Go to <b>⚙ → Account</b> and tap <b>Turn off on this device</b>.</li><li>Close the app fully, reopen it, and tap <b>Turn on</b>.</li><li>Choose <b>Passwords</b> this time.</li></ol>
 <p>If Passwords isn't offered, turn it on in iPhone <b>Settings → General → AutoFill &amp; Passwords</b>.</p></div></details>
@@ -1052,7 +1057,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-6";
+const APP_VERSION = "26.12.25-7";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
