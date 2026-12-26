@@ -49,6 +49,55 @@
   body.mobile #toTop{padding:11px 15px}
   @media print{#toTop{display:none!important}}
   .appfooter{text-align:center;font-size:11px;color:var(--muted, #6b7280);padding:18px 12px 22px}
+  /* intersection layout wizard */
+  .modal.laymodal{width:min(1120px, 96vw);max-width:none;display:flex;flex-direction:column;max-height:94vh}
+  .laysteps{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 12px}
+  .laystep{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:5px 11px 5px 5px;font:inherit;font-size:13px;cursor:pointer}
+  .laystep span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--chip);color:var(--ink);font-size:11.5px;font-weight:700}
+  .laystep.on{border-color:var(--banner, var(--sign));color:var(--ink);font-weight:600}
+  .laystep.on span{background:var(--banner, var(--sign));color:var(--banner-ink, #fff)}
+  .laybody{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;min-height:0;flex:1;overflow:hidden}
+  .laypreview{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;align-items:center;justify-content:center;min-height:300px;overflow:hidden}
+  .laypreview svg{width:100%;height:100%;max-height:62vh}
+  .laypanel{overflow:auto;padding-right:4px}
+  .layfoot{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+  .layfoot .err{margin-right:auto;color:var(--danger);font-size:13.5px}
+  .layhelp{margin:0 0 10px;font-size:13px}
+  .layrow{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+  .laywrap{flex-wrap:wrap}
+  .laylbl{font-weight:600;min-width:6em}
+  .laycount{min-width:42px}
+  .laylegrow{display:grid;grid-template-columns:78px 1fr 64px auto;gap:6px;align-items:center;margin-bottom:6px}
+  .laylegrow select,.laylegrow input,.laycard select,.laycard input[type=number],.laytable input,.laydetin{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-width:0}
+  .laycard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+  .laycardh{margin-bottom:8px}
+  .laylanes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .laylane{display:flex;flex-direction:column;gap:2px}
+  .layinline{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+  .layinline input[type=number]{width:62px}
+  .layq{font-weight:600;margin:14px 0 6px}
+  .laytablewrap{overflow-x:auto}
+  .laytable{border-collapse:collapse;width:100%}
+  .laytable th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;padding:4px 6px}
+  .laytable td{padding:5px 6px;border-top:1px solid var(--line);vertical-align:middle}
+  .laytable input{width:58px;text-align:center}
+  .laydetrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)}
+  .laydetlbl{min-width:9em}
+  .laychips{display:inline-flex;gap:4px;flex-wrap:wrap}
+  .laychip{display:inline-flex;align-items:center;gap:2px;background:rgba(26,95,180,.12);color:#1a5fb4;font-weight:700;border-radius:999px;padding:2px 4px 2px 9px;font-size:13px}
+  [data-theme="dark"] .laychip{color:#8db8f0}
+  .laychip button{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
+  .laydetin{width:72px}
+  .laykey{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}
+  .laykey th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:4px 6px;border-bottom:1px solid var(--line)}
+  .laykey td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+  .btn.sm{padding:5px 10px;font-size:13px;min-height:0}
+  .laybtn{white-space:nowrap}
+  body.mobile .modal.laymodal{width:100vw;max-height:100dvh;height:100dvh;border-radius:0;padding:14px}
+  body.mobile .laybody{grid-template-columns:1fr;grid-template-rows:minmax(200px, 38vh) 1fr}
+  body.mobile .laypreview{min-height:0}
+  body.mobile .laylegrow{grid-template-columns:70px 1fr 58px auto}
+  @media (max-width:820px){ .laybody{grid-template-columns:1fr;grid-template-rows:minmax(220px, 40vh) 1fr} }
   /* "last synced" line above the name */
   .syncstat{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;font-size:11.5px}
   .syncstat .dot{width:8px;height:8px;border-radius:50%;flex:none}
@@ -533,6 +582,24 @@
 <button type="button" id="toTop" aria-label="Go to top" title="Go to top">↑ Top</button>
 
 <!-- Intersection modal -->
+<div class="scrim" id="layScrim">
+  <div class="modal laymodal" role="dialog" aria-modal="true" aria-labelledby="layTitle">
+    <h2 id="layTitle">Layout</h2>
+    <div class="laysteps" id="laySteps"></div>
+    <div class="laybody">
+      <div class="laypreview" id="layPreview"></div>
+      <div class="laypanel" id="layPanel"></div>
+    </div>
+    <div class="layfoot">
+      <span class="err" id="layErr"></span>
+      <button type="button" class="btn ghost hidden" id="layPrint">Print</button>
+      <button type="button" class="btn hidden" id="layEdit">Edit layout</button>
+      <button type="button" class="btn" id="layBack">Back</button>
+      <button type="button" class="btn" id="layCancel">Cancel</button>
+      <button type="button" class="btn primary" id="layNext">Next</button>
+    </div>
+  </div>
+</div>
 <div class="scrim" id="interScrim">
   <form class="modal" id="interForm" novalidate>
     <h2 id="interTitle">Add intersection</h2>
@@ -923,6 +990,9 @@
 <p>Don't use the IP address to work out where something is. Addresses weren't given out by location.</p></div></details>
     <details class="helpt" id="help-names"><summary>Avoid duplicate intersections</summary><div><p>Search for both streets before you add an intersection. It may already be there under another spelling.</p>
 <p>If the same place is listed twice, tap <b>Edit</b> on the one to remove and give it exactly the same street names as the one to keep. The app offers to move its devices and files across and remove the old one. Never do this with the NB and SB sides of an interchange.</p></div></details>
+    <details class="helpt" id="help-layout-draw"><summary>Draw an intersection layout</summary><div><p>Tap <b>🚦 Layout +</b> on the intersection, then go through the steps:</p>
+<ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name. With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like, and tap the corner where the cabinet is.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channel for each lane.</li></ol>
+<p>Saving keeps the drawing with the intersection and adds a picture of it to <b>📎 Files</b> as a detector layout, so it's on phones with offline access. Tap <b>🚦 Layout</b> any time to view, print or edit it.</p></div></details>
     <details class="helpt" id="help-cellular"><summary>Cellular sites: one IP, separate ports</summary><div><p>Some intersections connect through a cellular modem, so every device there uses the same IP address, each on its own port.</p>
 <ol><li>Tap <b>Edit</b> on the intersection and tick <b>Cellular connection</b>. The bar shows <b>📶 Cellular</b>.</li><li>Tap <b>+ Device</b>. The IP is filled in with the site's address and the next free port, like <code>166.130.10.20:8002</code>. Change the port if the device uses a different one.</li></ol>
 <p>Only devices at the same cellular intersection can share an IP. Anywhere else, each device needs its own. To see ports in their own column, tick <b>Port</b> under <b>Columns</b>.</p></div></details>
@@ -1066,7 +1136,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-7";
+const APP_VERSION = "26.12.25-8";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -1328,7 +1398,7 @@ function rebuild(){
   inters = new Map();
   interDocs.forEach(i=>{
     const key = interKey(i.street1,i.street2);
-    if(!inters.has(key)) inters.set(key,{key, street1:fixStreet(i.street1), street2:fixStreet(i.street2), number:String(i.number||"").toUpperCase(), atmsId:String(i.atmsId||""), atmsPort:String(i.atmsPort||""), cellular:i.cellular===true, updated:i.updated||"", notes:i.notes||"", gps:(typeof i.lat==="number" && typeof i.lon==="number") ? {lat:i.lat, lon:i.lon} : null, docId:i.id, devices:[]});
+    if(!inters.has(key)) inters.set(key,{key, street1:fixStreet(i.street1), street2:fixStreet(i.street2), number:String(i.number||"").toUpperCase(), atmsId:String(i.atmsId||""), atmsPort:String(i.atmsPort||""), cellular:i.cellular===true, layout:(i.layout && typeof i.layout==="object" && Array.isArray(i.layout.legs)) ? i.layout : null, updated:i.updated||"", notes:i.notes||"", gps:(typeof i.lat==="number" && typeof i.lon==="number") ? {lat:i.lat, lon:i.lon} : null, docId:i.id, devices:[]});
   });
   devices.forEach(d=>{
     const key = interKey(d.street1,d.street2);
@@ -1633,6 +1703,7 @@ function render(){
         <span class="count">${filt && devs.length!==i.devices.length ? `${devs.length} of ${i.devices.length} devices match` : `${i.devices.length} device${i.devices.length===1?"":"s"}`}</span>
         <span class="gact">
           ${(filesMap.get(i.key)||[]).length || canUploadFiles() ? `<button class="btn ghost filesbtn" data-files="${k}" title="Photos &amp; files">📎 Files${(filesMap.get(i.key)||[]).length ? `<span class="fcount">${(filesMap.get(i.key)||[]).length}</span>` : ""}</button>` : ""}
+          ${i.layout || can("inters.edit") ? `<button class="btn ghost laybtn" data-lay="${k}" title="${i.layout ? "Intersection layout: lanes, phases, detectors and cabinet" : "Draw this intersection's layout"}">🚦 Layout${i.layout ? "" : " +"}</button>` : ""}
           <button class="btn ghost printbtn" data-print="${k}" title="Print this intersection">Print</button>
           ${can("devices.add")?`<button class="btn ghost" data-addat="${k}" title="Add a device at this intersection">+ Device</button>`:""}
           ${can("inters.edit")?`<button class="btn ghost" data-editinter="${k}">Edit</button>`:""}
@@ -1666,6 +1737,564 @@ function applyWriteMode(){
 
 /* ---------- events ---------- */
 const searchOpen = new Set();      // results opened during the current search
+/* ================= Intersection layout diagram (wizard + drawing) =================
+   Stored on the intersection record as `layout`:
+   {v:1, rot, cabinet:{angle}|null, legs:[{id, name, bearing, lanes:[{m:"LT", det:["5"]}], out, median, xwalk,
+     ph:{L,T,R,U,P}}], fileId, updated, by}
+   bearing: compass direction the leg runs from the centre (0 = north). rot: how far the drawing is turned
+   (north arrow angle on screen). Lanes are listed left to right as a driver approaching sees them. */
+const LAY_DIRS = ["N","NE","E","SE","S","SW","W","NW"];
+const LAY_MOVES = [["L","Left"],["T","Through"],["R","Right"],["LT","Left + through"],["TR","Through + right"],["LTR","Left + through + right"],["LR","Left + right"],["U","U-turn"],["UL","U-turn + left"]];
+const LAY_STEPS = ["Legs","North & cabinet","Lanes","Phases","Detectors","Review"];
+const angN = a => ((a % 360) + 360) % 360;
+const angDiff = (a, b) => { const d = Math.abs(angN(a) - angN(b)); return d > 180 ? 360 - d : d; };
+const compassName = b => LAY_DIRS[Math.round(angN(b) / 45) % 8];
+const legSide = l => `${compassName(l.bearing)} leg`;
+const approachName = l => ({N:"Southbound",NE:"Southwestbound",E:"Westbound",SE:"Northwestbound",S:"Northbound",SW:"Northeastbound",W:"Eastbound",NW:"Southeastbound"})[compassName(l.bearing)];
+const approachShort = l => ({N:"SB",NE:"SWB",E:"WB",SE:"NWB",S:"NB",SW:"NEB",W:"EB",NW:"SEB"})[compassName(l.bearing)];
+const legMoves = l => new Set(l.lanes.flatMap(x=>[...x.m]));
+let layNextId = 1;
+const newLeg = (name, bearing) => ({id:"g"+(layNextId++)+Date.now().toString(36), name, bearing, lanes:[{m:"LTR", det:[]}], out:1, median:false, xwalk:true, ph:{L:"",T:"",R:"",U:"",P:""}});
+const cloneLayout = l => JSON.parse(JSON.stringify(l));
+function defaultLayout(inter){
+  const a = plainStreet(inter.street1), b = plainStreet(inter.street2);
+  return {v:1, rot:0, cabinet:null, legs:[newLeg(a,0), newLeg(b,90), newLeg(a,180), newLeg(b,270)]};
+}
+
+/* ---------- NEMA phases, filled in from the main street ----------
+   Main street: the two most opposite legs, preferring the first-listed street and more lanes.
+   Ø2 is the main approach heading closest to north-east (so NB or EB), Ø6 the opposite one;
+   Ø5 / Ø1 are their left turns. The side street gets Ø4 / Ø8 and lefts Ø7 / Ø3.
+   Right turns go with their through phase; a crosswalk goes with the parallel through phase nearest to it. */
+function nemaDefaults(lay, inter){
+  const legs = lay.legs; if(legs.length < 2) return;
+  const main1 = norm(plainStreet(inter?.street1||""));
+  const weight = l => l.lanes.length + (norm(l.name)===main1 ? 4 : 0);
+  let best = null;
+  for(let i=0;i<legs.length;i++) for(let j=i+1;j<legs.length;j++){
+    const d = angDiff(legs[i].bearing, legs[j].bearing);
+    const s = (d >= 135 ? 100 : 0) + weight(legs[i]) + weight(legs[j]) - Math.abs(180 - d)/10;
+    if(!best || s > best.s) best = {s, i, j};
+  }
+  const travel = l => angN(l.bearing + 180);                 // the way approaching traffic heads
+  const pick = (x, y) => angDiff(travel(x), 45) <= angDiff(travel(y), 45) ? [x, y] : [y, x];
+  legs.forEach(l => l.ph = {L:"",T:"",R:"",U:"",P:""});
+  const [m2, m6] = pick(legs[best.i], legs[best.j]);
+  const set = (l, thru, left) => { l.ph.T = thru; l.ph.R = thru; l.ph.L = left; l.ph.U = left; };
+  set(m2, "2", "5"); set(m6, "6", "1");
+  const rest = legs.filter(l => l!==m2 && l!==m6);
+  if(rest.length){
+    // the side street: the remaining pair most nearly at right angles to the main street (or the one remaining leg)
+    let side = null;
+    for(let i=0;i<rest.length;i++) for(let j=i+1;j<rest.length;j++){ const d = angDiff(rest[i].bearing, rest[j].bearing); if(!side || d > side.d) side = {d, a:rest[i], b:rest[j]}; }
+    if(side && side.d >= 120){ const [s4, s8] = pick(side.a, side.b); set(s4, "4", "7"); set(s8, "8", "3"); }
+    else { const s = rest.sort((x,y)=>Math.abs(90-angDiff(x.bearing,m2.bearing)) - Math.abs(90-angDiff(y.bearing,m2.bearing)))[0]; set(s, "4", "7"); }
+  }
+  // crosswalks: the through phase of the crossing traffic that drives nearest that crosswalk
+  for(const x of legs){
+    if(!x.xwalk) continue;
+    let bestT = null;
+    for(const l of legs){
+      if(l===x || !l.ph.T) continue;
+      const d = angDiff(l.bearing, x.bearing); if(d < 30 || d > 150) continue;
+      const score = angDiff(travel(l) + 90, x.bearing);
+      if(!bestT || score < bestT.score) bestT = {score, ph:l.ph.T};
+    }
+    x.ph.P = bestT ? bestT.ph : "";
+  }
+}
+function swapPhases(lay, pairs){
+  const map = {}; pairs.forEach(([a,b])=>{ map[a]=b; map[b]=a; });
+  for(const l of lay.legs) for(const k of Object.keys(l.ph)) if(map[l.ph[k]]) l.ph[k] = map[l.ph[k]];
+}
+
+/* ---------- drawing ---------- */
+const LW = 12, LEGLEN = 118;
+function layGeom(lay){
+  const legs = lay.legs.map(l => {
+    const nIn = l.lanes.length, med = l.median ? 8 : 2;
+    return {l, screen: angN(l.bearing + lay.rot), nIn, nOut: Math.max(0, +l.out||0), med,
+      left: med/2 + nIn*LW, right: med/2 + Math.max(0, +l.out||0)*LW};
+  }).sort((a,b)=>a.screen-b.screen);
+  // how far from the centre the legs start, so neighbouring roads don't overlap
+  let R = 26;
+  for(let i=0;i<legs.length;i++){
+    const a = legs[i], b = legs[(i+1)%legs.length];
+    let gap = angN(b.screen - a.screen); if(legs.length===1) gap = 360; if(gap === 0) gap = 360;
+    const need = Math.max(a.right, b.left) / Math.tan(Math.min(gap, 179) * Math.PI / 360) + Math.max(a.right, b.left) * 0.35;
+    if(gap < 180) R = Math.max(R, need);
+  }
+  R = Math.min(R, 170);
+  legs.forEach(g => { g.stop = R + (g.l.xwalk ? 12 : 3); });
+  return {legs, R};
+}
+// local leg coordinates: the leg runs up (−y) from the centre; approach lanes are on the left (−x)
+const toWorld = (g, x, y) => { const a = g.screen*Math.PI/180, c = Math.cos(a), s = Math.sin(a); return [x*c - y*s, x*s + y*c]; };
+const pt = p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+function arrowPaths(m){
+  // drawn heading +y (towards the centre); a driver's left is +x
+  const out = [], stem = "M0,-9 L0,1";
+  const head = (x, y, ang) => { const a = ang*Math.PI/180, l = 4.2, w = 2.6;
+    const dx = Math.sin(a), dy = Math.cos(a);      // direction of travel
+    return `M${(x - dx*l + dy*w).toFixed(2)},${(y - dy*l - dx*w).toFixed(2)} L${x.toFixed(2)},${y.toFixed(2)} L${(x - dx*l - dy*w).toFixed(2)},${(y - dy*l + dx*w).toFixed(2)}`; };
+  const has = c => m.includes(c);
+  out.push(stem);
+  if(has("T")) out.push("M0,1 L0,9", head(0, 9, 0));
+  if(has("L")) out.push("M0,1 Q0,6 6,6", head(6.5, 6, 90));
+  if(has("R")) out.push("M0,1 Q0,6 -6,6", head(-6.5, 6, -90));
+  if(has("U")) out.push("M0,1 Q0,7 3.5,7 Q7,7 7,1 L7,-3", head(7, -3.5, 180));
+  return out;
+}
+function layoutSvg(lay, inter, opts={}){
+  const {legs, R} = layGeom(lay);
+  if(!legs.length) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"><text x="100" y="60" text-anchor="middle" font-family="Arial" font-size="12" fill="#666">Add the legs to see the drawing</text></svg>`;
+  const parts = [], labels = [], ext = [];
+  const keep = p => (ext.push(p), p);
+  const INK = "#222", DET = "#1a5fb4", PH = "#a3190f", CAB = "#0b6b3a";
+  // intersection area and curb returns
+  const corners = [];
+  const area = [];
+  legs.forEach((g, i) => {
+    const n = legs[(i+1)%legs.length];
+    const a = toWorld(g, g.right, -R), b = toWorld(n, -n.left, -R);
+    area.push(toWorld(g, -g.left, -R), a);
+    // curb return: a curve from this leg's right edge to the next leg's left edge
+    const mid = [(a[0]+b[0])/2, (a[1]+b[1])/2], len = Math.hypot(mid[0], mid[1]) || 1;
+    const ctrl = [mid[0]*0.82, mid[1]*0.82];
+    const gap = legs.length > 1 ? (angN(n.screen - g.screen) || 360) : 360;
+    corners.push({g, n, a, b, ctrl, mid, len, gap, angle: angN(g.l.bearing + gap/2)});
+  });
+  parts.push(`<polygon points="${area.map(pt).join(" ")}" fill="#fff" stroke="none"/>`);
+  // a wide gap (the open side of a T) is a straight curb, not a rounded corner
+  corners.forEach(c => { if(legs.length > 1) parts.push(c.gap >= 150 ? `<line x1="${c.a[0].toFixed(1)}" y1="${c.a[1].toFixed(1)}" x2="${c.b[0].toFixed(1)}" y2="${c.b[1].toFixed(1)}" stroke="${INK}" stroke-width="1.4"/>` : `<path d="M${pt(c.a)} Q${pt(c.ctrl)} ${pt(c.b)}" fill="none" stroke="${INK}" stroke-width="1.4"/>`); });
+  // legs
+  for(const g of legs){
+    const L = g.l, top = -(R + LEGLEN), stopY = -g.stop;
+    const W = (x, y) => keep(toWorld(g, x, y));
+    const line = (x1,y1,x2,y2,extra="") => parts.push(`<line x1="${W(x1,y1)[0].toFixed(1)}" y1="${W(x1,y1)[1].toFixed(1)}" x2="${W(x2,y2)[0].toFixed(1)}" y2="${W(x2,y2)[1].toFixed(1)}" stroke="${INK}" ${extra}/>`);
+    // road surface and edges
+    parts.push(`<polygon points="${[W(-g.left,-R),W(g.right,-R),W(g.right,top),W(-g.left,top)].map(pt).join(" ")}" fill="#fff"/>`);
+    line(-g.left, -R, -g.left, top, `stroke-width="1.4"`); line(g.right, -R, g.right, top, `stroke-width="1.4"`);
+    // centre: a hatched median, or a double line
+    if(L.median){
+      parts.push(`<polygon points="${[W(-g.med/2,stopY-4),W(g.med/2,stopY-4),W(g.med/2,top),W(-g.med/2,top)].map(pt).join(" ")}" fill="url(#hatch)" stroke="${INK}" stroke-width="0.8"/>`);
+    } else if(g.nIn && g.nOut){
+      line(-0.9, stopY, -0.9, top, `stroke-width="0.8"`); line(0.9, -R, 0.9, top, `stroke-width="0.8"`);
+    }
+    // lane lines
+    for(let k=1;k<g.nIn;k++){ const x = -(g.med/2 + k*LW); line(x, stopY-26, x, top, `stroke-width="0.8" stroke-dasharray="6 6"`); line(x, stopY, x, stopY-26, `stroke-width="0.8"`); }
+    for(let k=1;k<g.nOut;k++){ const x = g.med/2 + k*LW; line(x, -R, x, top, `stroke-width="0.8" stroke-dasharray="6 6"`); }
+    // crosswalk and stop bar
+    if(L.xwalk){ line(-g.left, -R-1.5, g.right, -R-1.5, `stroke-width="0.9"`); line(-g.left, -R-9.5, g.right, -R-9.5, `stroke-width="0.9"`); }
+    if(g.nIn) line(-g.left, stopY, -g.med/2, stopY, `stroke-width="2.2"`);
+    // lanes: detectors behind the stop bar, then the arrow, then the phase
+    const maxDet = Math.max(0, ...L.lanes.map(x=>(x.det||[]).length));
+    L.lanes.forEach((ln, k) => {
+      const cx = -(g.med/2 + (k+0.5)*LW);
+      (ln.det||[]).forEach((ch, d) => {
+        const y0 = stopY - 3 - d*13, y1 = y0 - 10;
+        parts.push(`<polygon points="${[W(cx-4.6,y0),W(cx+4.6,y0),W(cx+4.6,y1),W(cx-4.6,y1)].map(pt).join(" ")}" fill="rgba(26,95,180,.10)" stroke="${DET}" stroke-width="1"/>`);
+        const c = W(cx, (y0+y1)/2);
+        labels.push(`<text x="${c[0].toFixed(1)}" y="${(c[1]+2.6).toFixed(1)}" text-anchor="middle" font-size="${String(ch).length > 2 ? 5.2 : 6.6}" font-weight="700" fill="${DET}">${esc(ch)}</text>`);
+      });
+      const ay = stopY - 3 - maxDet*13 - 14;
+      const a = g.screen;
+      parts.push(`<g transform="translate(${pt(W(cx, ay))}) rotate(${a})" fill="none" stroke="${INK}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${arrowPaths(ln.m).map(d=>`<path d="${d}"/>`).join("")}</g>`);
+      const phs = [...new Set([...ln.m].map(c => L.ph[c]).filter(Boolean))];
+      if(phs.length){ const p = W(cx, ay - 19); labels.push(`<text x="${p[0].toFixed(1)}" y="${(p[1]+2.7).toFixed(1)}" text-anchor="middle" font-size="${phs.length > 1 ? 6 : 7.5}" font-weight="700" fill="${PH}">${esc(phs.map(x=>/^\d+$/.test(x) ? "Ø"+x : x).join("/"))}</text>`); }
+    });
+    // crosswalk phase, outside the road edge on the approach side
+    if(L.xwalk && L.ph.P){ const p = W(-g.left - 10, -R - 5.5); labels.push(`<text x="${p[0].toFixed(1)}" y="${(p[1]+2.4).toFixed(1)}" text-anchor="middle" font-size="6.5" font-weight="700" fill="${PH}">${esc(/^\d+$/.test(L.ph.P) ? "Ø"+L.ph.P+"P" : L.ph.P)}</text>`); }
+    // leg name and direction, beyond the end of the road, always upright
+    const end = toWorld(g, (g.right - g.left)/2, top), dir = [Math.sin(g.screen*Math.PI/180), -Math.cos(g.screen*Math.PI/180)];
+    const P = [end[0] + dir[0]*8, end[1] + dir[1]*8];
+    const name = esc(L.name || legSide(L)), sub = `${esc(legSide(L))}${g.nIn ? " · " + approachShort(L) + " approach" : " · exit only"}`;
+    let anchor = "middle", y1, y2;
+    if(Math.abs(dir[1]) >= 0.55){ if(dir[1] < 0){ y1 = P[1] - 9; y2 = P[1]; } else { y1 = P[1] + 9; y2 = P[1] + 18; } }
+    else { anchor = dir[0] > 0 ? "start" : "end"; y1 = P[1] - 1; y2 = P[1] + 8.5; }
+    labels.push(`<text x="${P[0].toFixed(1)}" y="${y1.toFixed(1)}" text-anchor="${anchor}" font-size="10" font-weight="700" fill="${INK}">${name}</text>`);
+    labels.push(`<text x="${P[0].toFixed(1)}" y="${y2.toFixed(1)}" text-anchor="${anchor}" font-size="7" fill="#555">${sub}</text>`);
+    const tw = Math.max(name.length*5.6, sub.length*3.6), x0 = anchor==="middle" ? P[0]-tw/2 : anchor==="start" ? P[0] : P[0]-tw;
+    keep([x0, y1 - 10]); keep([x0 + tw, y2 + 3]);
+  }
+  // cabinet: the corner nearest the chosen direction
+  let cabCorner = null;
+  if(lay.cabinet && corners.length){
+    cabCorner = corners.reduce((b, c) => angDiff(c.angle, lay.cabinet.angle) < angDiff(b.angle, lay.cabinet.angle) ? c : b);
+  }
+  corners.forEach((c, i) => {
+    const dir = [c.mid[0]/c.len, c.mid[1]/c.len], d = c.len + 30, p = [dir[0]*d, dir[1]*d];
+    keep([p[0]-14, p[1]-10]); keep([p[0]+14, p[1]+10]);
+    if(c===cabCorner){
+      parts.push(`<rect x="${(p[0]-12).toFixed(1)}" y="${(p[1]-7).toFixed(1)}" width="24" height="14" rx="2" fill="${CAB}"/>`);
+      labels.push(`<text x="${p[0].toFixed(1)}" y="${(p[1]+2.6).toFixed(1)}" text-anchor="middle" font-size="7" font-weight="700" fill="#fff">CAB</text>`);
+    }
+    if(opts.pickCorner){
+      parts.push(`<circle class="laycorner${c===cabCorner ? " on" : ""}" data-corner="${c.angle.toFixed(1)}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="13" fill="${c===cabCorner ? "rgba(11,107,58,.15)" : "rgba(26,95,180,.12)"}" stroke="${c===cabCorner ? CAB : DET}" stroke-width="1.2" stroke-dasharray="${c===cabCorner ? "" : "3 2"}" style="cursor:pointer"><title>Cabinet on the ${esc(compassName(c.angle))} corner</title></circle>`);
+      if(c!==cabCorner) labels.push(`<text x="${p[0].toFixed(1)}" y="${(p[1]+2.4).toFixed(1)}" text-anchor="middle" font-size="6.5" fill="${DET}" style="pointer-events:none">${esc(compassName(c.angle))}</text>`);
+    }
+  });
+  // fit the view
+  const xs = ext.map(p=>p[0]), ys = ext.map(p=>p[1]);
+  const pad = 14, minX = Math.min(...xs) - pad, maxX = Math.max(...xs) + pad, minY = Math.min(...ys) - pad - 4, maxY = Math.max(...ys) + pad;
+  const w = maxX - minX, h = maxY - minY;
+  // north arrow, top right
+  const nx = maxX - 16, ny = minY + 20;
+  const north = `<g transform="translate(${nx.toFixed(1)},${ny.toFixed(1)}) rotate(${angN(lay.rot)})"><path d="M0,-13 L5,3 L0,0 L-5,3 Z" fill="${INK}"/><text x="0" y="13" text-anchor="middle" font-size="8" font-weight="700" fill="${INK}" transform="rotate(${-angN(lay.rot)} 0 10)">N</text></g>`;
+  const title = opts.title ? `<text x="${(minX+8).toFixed(1)}" y="${(minY+12).toFixed(1)}" font-size="9" font-weight="700" fill="${INK}">${esc(opts.title)}</text>` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX.toFixed(1)} ${minY.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="Layout of ${esc(inter ? interLabel(inter) : "the intersection")}">
+  <defs><pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><line x1="0" y1="0" x2="0" y2="4" stroke="${INK}" stroke-width="1.3"/></pattern></defs>
+  <rect x="${minX.toFixed(1)}" y="${minY.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="#fff"/>
+  ${parts.join("\n  ")}
+  ${labels.join("\n  ")}
+  ${north}${title}
+</svg>`;
+}
+/* a phase / detector key printed under the drawing */
+function layoutKeyHtml(lay){
+  const rows = [];
+  for(const l of [...lay.legs].sort((a,b)=>angN(a.bearing)-angN(b.bearing))){
+    const mv = legMoves(l), cells = [];
+    for(const [c, nm] of [["L","Left"],["T","Through"],["R","Right"],["U","U-turn"]]) if(mv.has(c) && l.ph[c]) cells.push(`${nm} Ø${esc(l.ph[c])}`);
+    if(l.xwalk && l.ph.P) cells.push(`Ped Ø${esc(l.ph.P)}`);
+    const dets = l.lanes.map((x,k)=>(x.det||[]).length ? `lane ${k+1} (${esc(x.m)}): ${x.det.map(esc).join(", ")}` : "").filter(Boolean);
+    rows.push(`<tr><td><b>${esc(l.name || "")}</b><br><span style="color:#555">${esc(legSide(l))}${l.lanes.length ? ` · ${esc(approachName(l))}` : ""}</span></td><td>${l.lanes.map(x=>esc(x.m)).join(" | ") || "exit only"}</td><td>${cells.join(", ") || "—"}</td><td>${dets.join("<br>") || "—"}</td></tr>`);
+  }
+  return `<table class="laykey"><thead><tr><th>Leg</th><th>Lanes (left → right)</th><th>Phases</th><th>Detector channels</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+}
+
+/* ---------- OpenStreetMap: road directions and lanes around the intersection's GPS point ---------- */
+const OSM_URL = "https://overpass-api.de/api/interpreter";
+const geoBearing = (a, b) => { const r = Math.PI/180, y = Math.sin((b.lon-a.lon)*r)*Math.cos(b.lat*r), x = Math.cos(a.lat*r)*Math.sin(b.lat*r) - Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lon-a.lon)*r); return angN(Math.atan2(y, x)/r); };
+const geoDist = (a, b) => { const r = Math.PI/180, x = (b.lon-a.lon)*r*Math.cos((a.lat+b.lat)*r/2), y = (b.lat-a.lat)*r; return Math.hypot(x, y)*6371000; };
+async function osmFetch(gps){
+  const q = `[out:json][timeout:20];way(around:45,${gps.lat},${gps.lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$"];(._;>;);out body;`;
+  const r = await fetch(OSM_URL, {method:"POST", body:"data=" + encodeURIComponent(q), headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+  if(!r.ok) throw new Error(`OpenStreetMap didn't answer (${r.status}). Try again in a minute.`);
+  return r.json();
+}
+/* turn Overpass data into legs: {name, bearing, lanes:[moves], out} — exported for testing */
+function osmToLegs(data, gps){
+  const nodes = new Map(), ways = [];
+  for(const e of data.elements||[]){ if(e.type==="node") nodes.set(e.id, {lat:e.lat, lon:e.lon}); else if(e.type==="way") ways.push(e); }
+  // the junction: the node shared by the most roads, nearest the GPS point
+  const uses = new Map();
+  for(const w of ways) for(const id of new Set(w.nodes)) uses.set(id, (uses.get(id)||0) + 1);
+  let center = null;
+  for(const [id, n] of uses){ if(n < 2 || !nodes.has(id)) continue; const d = geoDist(gps, nodes.get(id)); const s = n*30 - d; if(!center || s > center.s) center = {id, s, d}; }
+  if(!center || center.d > 60) return null;
+  const c = nodes.get(center.id), legs = [];
+  const moveOf = t => { t = String(t||"").split(";"); const s = new Set(); for(const x of t){ if(/left/.test(x) && !/merge/.test(x)) s.add("L"); else if(/right/.test(x) && !/merge/.test(x)) s.add("R"); else if(/reverse/.test(x)) s.add("U"); else s.add("T"); } return ["U","L","T","R"].filter(x=>s.has(x)).join("").replace(/^UL/,"UL") || "T"; };
+  for(const w of ways){
+    const tg = w.tags||{}, idx = [];
+    w.nodes.forEach((id, i) => { if(id===center.id) idx.push(i); });
+    for(const i of idx) for(const step of [-1, 1]){
+      // walk ~30 m along the road for a steady direction
+      let j = i + step, far = null;
+      while(j >= 0 && j < w.nodes.length){ const n = nodes.get(w.nodes[j]); if(n){ far = n; if(geoDist(c, n) >= 30) break; } j += step; }
+      if(!far) continue;
+      const bearing = geoBearing(c, far);
+      const towards = step === -1;           // walking back along the way: its forward direction points at the junction
+      const oneway = tg.oneway==="yes" || tg.oneway==="1" || tg.highway==="motorway" || tg.junction==="roundabout", rev = tg.oneway==="-1";
+      const total = parseInt(tg.lanes) || 0;
+      const fw = parseInt(tg["lanes:forward"]) || (oneway ? total : 0) || (total ? Math.ceil(total/2) : 1);
+      const bw = parseInt(tg["lanes:backward"]) || (oneway ? 0 : (total ? Math.max(0, total - fw) : 1));
+      const turnF = tg["turn:lanes:forward"] || (oneway ? tg["turn:lanes"] : ""), turnB = tg["turn:lanes:backward"] || "";
+      let inN, outN, turns;
+      if(oneway && !rev){ inN = towards ? fw : 0; outN = towards ? 0 : fw; turns = towards ? turnF : ""; }
+      else if(rev){ inN = towards ? 0 : (total||1); outN = towards ? (total||1) : 0; turns = towards ? "" : (tg["turn:lanes"]||""); }
+      else { inN = towards ? fw : bw; outN = towards ? bw : fw; turns = towards ? turnF : turnB; }
+      const tl = turns ? turns.split("|") : [];
+      const lanes = Array.from({length: inN}, (_, k) => moveOf(tl[k] ?? (inN === 1 ? "left;through;right" : k === 0 ? "left;through" : k === inN-1 ? "through;right" : "through")));
+      legs.push({name: /^(motorway|trunk)/.test(tg.highway||"") && tg.ref ? tg.ref.split(";")[0] : (tg.name || tg.ref || ""), bearing, lanes, out: outN, oneway});
+    }
+  }
+  // the same road can reach the junction twice (a split carriageway): join legs pointing the same way
+  legs.sort((a,b)=>a.bearing-b.bearing);
+  const merged = [];
+  for(const l of legs){
+    const m = merged.find(x => angDiff(x.bearing, l.bearing) < 25 && (norm(x.name)===norm(l.name) || !x.name || !l.name));
+    if(m){ if(!m.lanes.length) m.lanes = l.lanes; m.out = Math.max(m.out, l.out); if(!m.name) m.name = l.name; }
+    else merged.push({...l});
+  }
+  return merged.length >= 2 ? merged : null;
+}
+
+/* ---------- the wizard ---------- */
+let lay = null, layInter = null, layStep = 0, layMode = "edit", layDirty = false;
+const layLegsSorted = () => [...lay.legs].sort((a,b)=>angN(a.bearing)-angN(b.bearing));
+function openLayout(key, mode){
+  const i = inters.get(key); if(!i) return;
+  layInter = i;
+  layMode = mode || (i.layout ? "view" : "edit");
+  if(layMode==="edit" && (!can("inters.edit") || offline())) layMode = i.layout ? "view" : "none";
+  if(layMode==="none") return toast(offline() ? "Layouts can be drawn with a connection." : "Only people who can edit intersections can draw a layout.");
+  lay = i.layout ? cloneLayout(i.layout) : defaultLayout(i);
+  lay.legs.forEach(l => { l.lanes ||= []; l.lanes.forEach(x => x.det ||= []); l.ph ||= {L:"",T:"",R:"",U:"",P:""}; });
+  layStep = layMode==="view" ? 5 : 0; layDirty = false;
+  $("#layErr").textContent = "";
+  renderLayout();
+  $("#layScrim").classList.add("open");
+}
+function closeLayout(force){
+  if(!force && layMode==="edit" && layDirty){ openConfirm("Close without saving?", "Your changes to this layout haven't been saved.", "Close without saving", ()=>closeLayout(true)); return; }
+  $("#layScrim").classList.remove("open"); lay = null; layInter = null;
+}
+const layChanged = ()=>{ layDirty = true; renderPreview(); };
+function renderPreview(){
+  $("#layPreview").innerHTML = layoutSvg(lay, layInter, {pickCorner: layMode==="edit" && layStep===1});
+}
+function renderLayout(){
+  const edit = layMode==="edit";
+  $("#layTitle").textContent = `${edit ? (layInter.layout ? "Edit layout" : "Draw layout") : "Layout"} · ${interLabel(layInter)}`;
+  $("#laySteps").innerHTML = edit ? LAY_STEPS.map((s,n)=>`<button type="button" class="laystep${n===layStep ? " on" : ""}" data-step="${n}"><span>${n+1}</span>${esc(s)}</button>`).join("") : "";
+  $("#laySteps").classList.toggle("hidden", !edit);
+  $("#layBack").classList.toggle("hidden", !edit || layStep===0);
+  $("#layNext").textContent = !edit ? "Close" : layStep===LAY_STEPS.length-1 ? "Save layout" : "Next";
+  $("#layEdit").classList.toggle("hidden", edit || !can("inters.edit") || offline());
+  $("#layPrint").classList.toggle("hidden", edit);
+  $("#layCancel").textContent = edit ? "Cancel" : "Close";
+  $("#layCancel").classList.toggle("hidden", !edit);
+  renderPreview();
+  $("#layPanel").innerHTML = [panelLegs, panelNorth, panelLanes, panelPhases, panelDets, panelReview][layStep]();
+}
+const dirOptions = b => LAY_DIRS.map((d,n)=>`<option value="${n*45}" ${Math.round(angN(b)/45)%8===n && angN(b)%45===0 ? "selected" : ""}>${d}</option>`).join("") + (angN(b)%45 ? `<option value="${angN(b)}" selected>${Math.round(angN(b))}°</option>` : "");
+function panelLegs(){
+  const g = layInter.gps, streets = [...new Set([...inters.values()].flatMap(i=>[plainStreet(i.street1), plainStreet(i.street2)]))].sort();
+  return `<p class="hint layhelp">Each leg is a road leaving the intersection. Pick the direction it runs from the middle. Name both sides of a street the same.</p>
+  <div class="layrow"><span class="laylbl">Legs</span>${[3,4,5,6].map(n=>`<button type="button" class="btn ${lay.legs.length===n ? "primary" : ""} laycount" data-legs="${n}">${n}</button>`).join("")}</div>
+  <div class="layrow laytools">
+    <button type="button" class="btn" id="layOsm" ${g ? "" : "disabled"} title="${g ? "Fill legs and lanes from OpenStreetMap around this intersection's GPS location" : "Add GPS coordinates to the intersection first"}">🗺 Fill from OpenStreetMap</button>
+    ${g ? `<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/@${g.lat},${g.lon},20z/data=!3m1!1e3">🛰 Satellite view ↗</a>` : `<span class="hint">Add GPS coordinates to the intersection to use the map tools.</span>`}
+  </div>
+  <datalist id="layStreets">${streets.map(s=>`<option value="${esc(s)}">`).join("")}</datalist>
+  ${layLegsSorted().map(l=>`<div class="laylegrow" data-leg="${l.id}">
+    <select class="laydir" data-f="bearing" aria-label="Direction">${dirOptions(l.bearing)}</select>
+    <input class="layname" data-f="name" list="layStreets" value="${esc(l.name)}" placeholder="Street name" aria-label="Street name">
+    <input class="laydeg" data-f="deg" type="number" min="0" max="359" step="1" value="${Math.round(angN(l.bearing))}" aria-label="Direction in degrees" title="Fine-tune the direction in degrees (0 = north, 90 = east)">
+    <span class="hint">°</span>
+  </div>`).join("")}`;
+}
+function panelNorth(){
+  const corners = [];
+  const s = layLegsSorted();
+  for(let i=0;i<s.length;i++){ const a = s[i], b = s[(i+1)%s.length]; const gap = angN(b.bearing - a.bearing) || 360; corners.push({angle: angN(a.bearing + gap/2), a, b}); }
+  const cab = lay.cabinet ? corners.reduce((x,c)=>angDiff(c.angle, lay.cabinet.angle) < angDiff(x.angle, lay.cabinet.angle) ? c : x) : null;
+  return `<p class="hint layhelp">Turn the drawing so it matches how you see the intersection (for example, the plan sheet). The north arrow follows.</p>
+  <div class="layrow"><span class="laylbl">North points</span>
+    <input type="range" id="layRot" min="0" max="345" step="15" value="${angN(lay.rot)}" style="flex:1" aria-label="North arrow direction">
+    <b id="layRotTxt" style="min-width:5em">${["Up","","","Right","","","Down","","","Left","",""][angN(lay.rot)/30] || angN(lay.rot)+"°"}</b>
+  </div>
+  <div class="layrow"><button type="button" class="btn" data-rot="0">North up</button><button type="button" class="btn" data-rot="square">Square to the main street</button></div>
+  <p class="layq">Where is the controller cabinet? <span class="hint">Tap a corner in the drawing, or pick one:</span></p>
+  <div class="layrow laywrap">${corners.map(c=>`<button type="button" class="btn ${cab===c ? "primary" : ""}" data-cab="${c.angle.toFixed(1)}">${esc(compassName(c.angle))} corner <span class="hint">${esc(c.a.name || legSide(c.a))} / ${esc(c.b.name || legSide(c.b))}</span></button>`).join("")}
+    <button type="button" class="btn ghost" data-cab="">No cabinet</button></div>`;
+}
+const PRESETS = [["1 lane", ["LTR"]], ["Left + through/right", ["L","TR"]], ["Left + 2 through", ["L","T","TR"]], ["Left + through + right", ["L","T","R"]], ["2 left + 2 through + right", ["L","L","T","T","R"]]];
+function panelLanes(){
+  return `<p class="hint layhelp">Approach lanes are listed left to right, as a driver coming in sees them. Exit lanes are the lanes leaving on that leg.</p>
+  ${layLegsSorted().map(l=>`<div class="laycard" data-leg="${l.id}">
+    <div class="laycardh"><b>${esc(l.name || legSide(l))}</b> <span class="hint">${esc(legSide(l))} · ${esc(approachName(l))} approach</span></div>
+    <div class="laylanes">${l.lanes.map((x,k)=>`<label class="laylane"><span class="hint">Lane ${k+1}</span><select data-lane="${k}" aria-label="Lane ${k+1} movements">${LAY_MOVES.map(([v,t])=>`<option value="${v}" ${x.m===v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`).join("") || `<span class="hint">No approach lanes (exit only).</span>`}</div>
+    <div class="layrow laywrap">
+      <button type="button" class="btn sm" data-addlane="1">+ Lane</button>
+      <button type="button" class="btn sm" data-droplane="1" ${l.lanes.length ? "" : "disabled"}>− Lane</button>
+      <select data-preset="1" aria-label="Quick lane setup"><option value="">Quick setup…</option>${PRESETS.map(([n],k)=>`<option value="${k}">${n}</option>`).join("")}<option value="exit">Exit only</option></select>
+    </div>
+    <div class="layrow laywrap">
+      <label class="layinline">Exit lanes <input type="number" min="0" max="6" data-f="out" value="${+l.out||0}"></label>
+      <label class="layinline"><input type="checkbox" data-f="median" ${l.median ? "checked" : ""}> Median</label>
+      <label class="layinline"><input type="checkbox" data-f="xwalk" ${l.xwalk ? "checked" : ""}> Crosswalk</label>
+    </div>
+  </div>`).join("")}`;
+}
+function panelPhases(){
+  const head = `<p class="hint layhelp">NEMA phases, filled in from the main street (through on Ø2/Ø6, its left turns on Ø1/Ø5, the side street on Ø4/Ø8 and Ø3/Ø7). Change any of them — overlaps can be typed too, like <code>OLA</code>.</p>
+  <div class="layrow laywrap"><button type="button" class="btn" data-nema="fill">Fill NEMA defaults</button><button type="button" class="btn" data-nema="main">Swap 2↔6, 1↔5</button><button type="button" class="btn" data-nema="side">Swap 4↔8, 3↔7</button></div>`;
+  const rows = layLegsSorted().map(l=>{
+    const mv = legMoves(l);
+    const cell = (c) => mv.has(c) ? `<input data-ph="${c}" value="${esc(l.ph[c]||"")}" maxlength="6" aria-label="${c} phase">` : `<span class="hint">—</span>`;
+    return `<tr data-leg="${l.id}"><td><b>${esc(l.name || legSide(l))}</b><br><span class="hint">${esc(approachShort(l))} · ${esc(legSide(l))}</span></td><td>${cell("L")}</td><td>${cell("T")}</td><td>${cell("R")}</td><td>${mv.has("U") ? cell("U") : `<span class="hint">—</span>`}</td><td>${l.xwalk ? `<input data-ph="P" value="${esc(l.ph.P||"")}" maxlength="6" aria-label="Crosswalk phase">` : `<span class="hint">—</span>`}</td></tr>`;
+  }).join("");
+  return head + `<div class="laytablewrap"><table class="laytable"><thead><tr><th>Approach</th><th>Left</th><th>Through</th><th>Right</th><th>U-turn</th><th>Crosswalk</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function panelDets(){
+  return `<p class="hint layhelp">Add the controller's detector channel (input) for each detection zone, from the stop bar back. A lane can have several.</p>
+  ${layLegsSorted().filter(l=>l.lanes.length).map(l=>`<div class="laycard" data-leg="${l.id}">
+    <div class="laycardh"><b>${esc(l.name || legSide(l))}</b> <span class="hint">${esc(approachName(l))}</span></div>
+    ${l.lanes.map((x,k)=>{ const ph = [...new Set([...x.m].map(c=>l.ph[c]).filter(Boolean))];
+      return `<div class="laydetrow" data-lane="${k}"><span class="laydetlbl">Lane ${k+1} <span class="hint">${esc(x.m)}${ph.length ? " · Ø" + esc(ph.join("/")) : ""}</span></span>
+        <span class="laychips">${x.det.map((ch,d)=>`<span class="laychip">${esc(ch)}<button type="button" data-deldet="${d}" aria-label="Remove channel ${esc(ch)}">×</button></span>`).join("")}</span>
+        <input class="laydetin" inputmode="numeric" maxlength="6" placeholder="Ch #" aria-label="Detector channel for lane ${k+1}"><button type="button" class="btn sm" data-adddet="1">Add</button></div>`; }).join("")}
+  </div>`).join("") || `<p class="hint">Add approach lanes first.</p>`}`;
+}
+function panelReview(){
+  const by = lay.by ? ` by ${esc(lay.by)}` : "";
+  return `${layMode==="view" && lay.updated ? `<p class="hint">Last changed ${esc(fmtDate(lay.updated))}${by}.</p>` : ""}
+  ${layMode==="edit" ? `<p class="hint layhelp">Check the drawing. Saving keeps it with the intersection${window.__STANDALONE ? " and adds a picture of it to 📎 Files, labeled as a detector layout so it's on phones with offline access" : ""}.</p>` : ""}
+  ${!lay.cabinet ? `<p class="hint">No cabinet corner set.</p>` : ""}
+  ${layoutKeyHtml(lay)}`;
+}
+function legOf(el){ const id = el.closest("[data-leg]")?.dataset.leg; return lay.legs.find(l=>l.id===id); }
+function setLegCount(n){
+  while(lay.legs.length < n){
+    const s = layLegsSorted(); let best = {gap:-1, at:0};
+    if(!s.length) best.at = 0;
+    for(let i=0;i<s.length;i++){ const gap = angN(s[(i+1)%s.length].bearing - s[i].bearing) || 360; if(gap > best.gap) best = {gap, at: angN(s[i].bearing + gap/2)}; }
+    lay.legs.push(newLeg("", Math.round(best.at/5)*5));
+  }
+  while(lay.legs.length > n) lay.legs.pop();
+}
+async function fillFromOsm(){
+  const btn = $("#layOsm"), err = $("#layErr");
+  btn.disabled = true; btn.textContent = "Looking up…"; err.textContent = "";
+  try{
+    const legs = osmToLegs(await osmFetch(layInter.gps), layInter.gps);
+    if(!legs) throw new Error("No intersection was found in OpenStreetMap at this GPS location. Check the GPS, or enter the legs yourself.");
+    lay.legs = legs.slice(0, 8).map(o => { const l = newLeg(o.name, Math.round(o.bearing)); l.lanes = o.lanes.map(m=>({m, det:[]})); l.out = o.out; return l; });
+    lay.cabinet = null; nemaDefaults(lay, layInter); layChanged(); renderLayout();
+    toast(`Filled ${legs.length} legs from OpenStreetMap — check the lanes`);
+  }catch(ex){ err.textContent = ex?.name==="TypeError" ? "OpenStreetMap couldn't be reached. Check the connection and try again." : (ex?.message || String(ex)); btn.disabled = false; btn.textContent = "🗺 Fill from OpenStreetMap"; }
+}
+function layValidate(){
+  if(lay.legs.length < 2) return "Add at least two legs.";
+  const s = layLegsSorted();
+  for(let i=0;i<s.length;i++) if(angDiff(s[i].bearing, s[(i+1)%s.length].bearing) < 15) return `Two legs point almost the same way (${compassName(s[i].bearing)}). Change one direction.`;
+  if(!lay.legs.some(l=>l.lanes.length)) return "Add at least one approach lane.";
+  return "";
+}
+/* the drawing as a PNG, for 📎 Files */
+async function layoutPng(svg){
+  const url = URL.createObjectURL(new Blob([svg], {type:"image/svg+xml"}));
+  try{
+    const img = new Image(); img.decoding = "sync";
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("The drawing couldn't be turned into a picture.")); img.src = url; });
+    const vb = svg.match(/viewBox="([^"]+)"/)[1].split(" ").map(Number), k = Math.min(4, 1800 / Math.max(vb[2], vb[3]));
+    const c = document.createElement("canvas"); c.width = Math.round(vb[2]*k); c.height = Math.round(vb[3]*k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, "image/png"));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function saveLayout(){
+  const err = $("#layErr"), why = layValidate(); if(why) return err.textContent = why;
+  const btn = $("#layNext"); btn.disabled = true; btn.textContent = "Saving…"; err.textContent = "";
+  try{
+    const i = layInter, old = i.layout?.fileId || "";
+    const out = {...cloneLayout(lay), v:1, updated:new Date().toISOString(), by: me.name || me.username || ""};
+    delete out.fileId;
+    if(window.__STANDALONE){
+      // the picture first, so the record can point at it
+      const png = await layoutPng(layoutSvg(out, i, {title: interLabel(i)}));
+      const name = `detector-layout - ${interLabel(i).replace(/[\\/:*?"<>|]+/g, " ")}.png`;
+      const rec = await uploadToServer(new File([png], name, {type:"image/png"}), i, ()=>{});
+      if(rec?.id) out.fileId = rec.id;
+    }
+    const doc = i.docId ? (await db.collection("intersections").doc(i.docId).get()).data() : null;
+    const v = {street1:i.street1, street2:i.street2, number:i.number, atmsId:i.atmsId, atmsPort:i.atmsPort, cellular:i.cellular, notes:i.notes, gps:i.gps, layout:out};
+    await saveInterDoc(doc ? {...v, street1:doc.street1||i.street1, street2:doc.street2||i.street2} : v, i.docId || null);
+    if(old && old !== out.fileId && window.__STANDALONE) await window.__api("DELETE", `/api/files/${encodeURIComponent(old)}`).catch(()=>{});
+    layDirty = false; toast("Layout saved"); touchRecent(i.key); closeLayout(true);
+  }catch(ex){ err.textContent = ex?.message || writeError(ex); }
+  finally{ btn.disabled = false; if(layInter) renderLayout(); }
+}
+function printLayout(){
+  const i = layInter; if(!i) return;
+  const html = `<div class="pr"><div class="pr-head"><h1 class="pr-title">${esc(plainStreet(i.street1))} &amp; ${esc(plainStreet(i.street2))} — layout</h1></div>
+    <div class="pr-lay">${layoutSvg(lay, i)}</div>${layoutKeyHtml(lay)}
+    <div class="pr-foot">${lay.updated ? `Layout last changed ${esc(fmtDate(lay.updated))}${lay.by ? " by " + esc(lay.by) : ""} · ` : ""}Printed ${esc(new Date().toLocaleString())}</div></div>`;
+  printHtml(html, `${interLabel(i)} layout — Traffic-IP`);
+}
+/* print a block of HTML the same way an intersection printout is printed (a new tab on iPhone Safari) */
+function printHtml(inner, title){
+  if(isIOSSafari){
+    const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${PRINT_CSS}
+      body{margin:24px;background:#fff} @page{margin:14mm} @media print{body{margin:0} .bar{display:none!important}}
+      .bar{display:flex;gap:10px;margin:0 0 18px;padding:10px;border-radius:10px;background:#f1f3f0;font:14px -apple-system,system-ui,sans-serif}
+      .bar button{font:600 16px -apple-system,system-ui,sans-serif;padding:10px 22px;border-radius:9px;border:0;background:#1f6f4a;color:#fff}
+      .bar button.sec{background:#fff;color:#1f6f4a;border:1px solid #c9d1cc}<\/style><\/head><body><div class="bar"><button type="button" onclick="window.print()">Print</button><button type="button" class="sec" onclick="window.close()">Close</button></div>${inner}<\/body><\/html>`;
+    const url = URL.createObjectURL(new Blob([page], {type:"text/html"}));
+    if(window.open(url, "_blank")){ setTimeout(()=>URL.revokeObjectURL(url), 60000); return; }
+    URL.revokeObjectURL(url);
+  }
+  if(printDone) printDone();
+  $("#printArea").innerHTML = `<style>${PRINT_CSS}</style>` + inner;
+  const old = document.title; document.title = title;
+  document.body.classList.add("printing");
+  let armed = null;
+  printDone = () => {
+    clearTimeout(armed);
+    document.removeEventListener("pointerdown", printDone, true); document.removeEventListener("keydown", printDone, true);
+    document.body.classList.remove("printing"); document.title = old; $("#printArea").innerHTML = ""; printDone = null;
+  };
+  armed = setTimeout(()=>{ document.addEventListener("pointerdown", printDone, true); document.addEventListener("keydown", printDone, true); }, 800);
+  try{ window.print(); }catch{}
+}
+/* events */
+$("#layScrim").addEventListener("click", e=>{
+  const t = e.target;
+  if(t.id==="layScrim") return closeLayout();
+  if(!lay) return;
+  const step = t.closest("[data-step]"); if(step){ const n = +step.dataset.step, w = n > 0 ? layValidate() : "";
+    if(w) return $("#layErr").textContent = w;
+    if(n >= 3 && lay.legs.every(l=>!Object.values(l.ph).some(Boolean))) nemaDefaults(lay, layInter);
+    layStep = n; $("#layErr").textContent = ""; return renderLayout(); }
+  const legs = t.closest("[data-legs]"); if(legs){ setLegCount(+legs.dataset.legs); layChanged(); return renderLayout(); }
+  if(t.closest("#layOsm")) return fillFromOsm();
+  const corner = t.closest("[data-corner]"); if(corner){ lay.cabinet = {angle: +corner.dataset.corner}; layChanged(); return renderLayout(); }
+  const cab = t.closest("[data-cab]"); if(cab){ lay.cabinet = cab.dataset.cab === "" ? null : {angle: +cab.dataset.cab}; layChanged(); return renderLayout(); }
+  const rot = t.closest("[data-rot]"); if(rot){
+    if(rot.dataset.rot==="square"){ // turn so the main street (Ø2/Ø6, else the first leg) runs straight up and down
+      const m = lay.legs.find(l=>l.ph.T==="2") || layLegsSorted()[0]; lay.rot = angN(Math.round(-m.bearing / 15) * 15);
+    } else lay.rot = 0;
+    layChanged(); return renderLayout();
+  }
+  if(t.closest("[data-addlane]")){ const l = legOf(t); l.lanes.push({m:"T", det:[]}); layChanged(); return renderLayout(); }
+  if(t.closest("[data-droplane]")){ const l = legOf(t); l.lanes.pop(); layChanged(); return renderLayout(); }
+  const nema = t.closest("[data-nema]"); if(nema){
+    if(nema.dataset.nema==="fill") nemaDefaults(lay, layInter);
+    else swapPhases(lay, nema.dataset.nema==="main" ? [["2","6"],["1","5"]] : [["4","8"],["3","7"]]);
+    layChanged(); return renderLayout();
+  }
+  if(t.closest("[data-adddet]")){ const row = t.closest("[data-lane]"), inp = row.querySelector(".laydetin"), ch = inp.value.trim(); if(!ch) return inp.focus();
+    legOf(t).lanes[+row.dataset.lane].det.push(ch); layChanged(); renderLayout();
+    const again = $(`#layPanel [data-leg="${legOf(t)?.id}"] [data-lane="${row.dataset.lane}"] .laydetin`); again?.focus(); return; }
+  const dd = t.closest("[data-deldet]"); if(dd){ const row = t.closest("[data-lane]"); legOf(t).lanes[+row.dataset.lane].det.splice(+dd.dataset.deldet, 1); layChanged(); return renderLayout(); }
+});
+$("#layScrim").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.classList.contains("laydetin")){ e.preventDefault(); e.target.nextElementSibling?.click(); } });
+$("#layScrim").addEventListener("input", e=>{
+  const t = e.target; if(!lay) return;
+  if(t.id==="layRot"){ lay.rot = +t.value; $("#layRotTxt").textContent = ({0:"Up",90:"Right",180:"Down",270:"Left"})[lay.rot] ?? lay.rot+"°"; return layChanged(); }
+  const l = legOf(t); if(!l) return;
+  if(t.dataset.f==="name"){ l.name = t.value; return layChanged(); }
+  if(t.dataset.f==="deg"){ const v = +t.value; if(t.value!=="" && v>=0 && v<360){ l.bearing = v; layChanged(); } return; }
+  if(t.dataset.f==="out"){ l.out = Math.max(0, Math.min(6, +t.value||0)); return layChanged(); }
+  if(t.dataset.ph){ l.ph[t.dataset.ph] = t.value.trim().toUpperCase(); return layChanged(); }
+});
+$("#layScrim").addEventListener("change", e=>{
+  const t = e.target; if(!lay) return;
+  const l = legOf(t); if(!l) return;
+  if(t.dataset.f==="bearing"){ l.bearing = +t.value; layChanged(); return renderLayout(); }
+  if(t.dataset.f==="deg"){ renderLayout(); return; }
+  if(t.dataset.f==="median" || t.dataset.f==="xwalk"){ l[t.dataset.f] = t.checked; layChanged(); return renderLayout(); }
+  if(t.dataset.lane !== undefined && t.tagName==="SELECT"){ l.lanes[+t.dataset.lane].m = t.value; layChanged(); return; }
+  if(t.dataset.preset !== undefined && t.value!==""){
+    if(t.value==="exit") l.lanes = []; else l.lanes = PRESETS[+t.value][1].map(m=>({m, det:[]}));
+    layChanged(); return renderLayout();
+  }
+});
+$("#layNext").addEventListener("click", ()=>{
+  if(layMode!=="edit") return closeLayout();
+  if(layStep===0){ const w = layValidate(); if(w) return $("#layErr").textContent = w; }
+  if(layStep===2 && lay.legs.every(l=>!Object.values(l.ph).some(Boolean))) nemaDefaults(lay, layInter);   // first visit to Phases
+  if(layStep===LAY_STEPS.length-1) return saveLayout();
+  layStep++; $("#layErr").textContent = ""; renderLayout();
+});
+$("#layBack").addEventListener("click", ()=>{ if(layStep>0){ layStep--; $("#layErr").textContent = ""; renderLayout(); } });
+$("#layCancel").addEventListener("click", ()=>closeLayout());
+$("#layEdit").addEventListener("click", ()=>{ layMode = "edit"; layStep = 0; renderLayout(); });
+$("#layPrint").addEventListener("click", printLayout);
+window.__layoutTest = {osmToLegs, nemaDefaults, layoutSvg, defaultLayout};
+
 /* "Last synced" line in the footer: when the app last heard from the server, and whether the latest try failed */
 {
   const el = $("#syncStatus");
@@ -1730,6 +2359,7 @@ $("#sortSel").onchange = e=>{ sortBy = e.target.value; try{ localStorage.setItem
 
 $("#showAllBtn").addEventListener("click", ()=>{ showAll = true; render(); });
 $("#list").addEventListener("click", e=>{
+  const layB = e.target.closest("[data-lay]"); if(layB){ openLayout(layB.dataset.lay); return; }
   if(e.target.closest("a.maplink")) return;   // let the map link open without toggling the card
   if(e.target.closest("[data-pingclear]")){ pingFilter = ""; searchOpen.clear(); render(); return; }
   const sa = e.target.closest("[data-showall]");
@@ -1763,6 +2393,7 @@ const PRINT_INFO = [
   {key:"number", label:"Intersection ID", html:i=>i.number ? `<b>Intersection ID:</b> ${esc(i.number)}` : ""},
   {key:"atmsId", label:"ATMS Station ID", html:i=>i.atmsId ? `<b>ATMS Station ID:</b> ${esc(i.atmsId)}` : ""},
   {key:"atmsPort", label:"ATMS Port", html:i=>i.atmsPort ? `<b>ATMS Port:</b> ${esc(i.atmsPort)}` : ""},
+  {key:"layout", label:"Layout diagram", html:i=>i.layout ? `<div class="pr-lay">${layoutSvg(i.layout, i)}</div>${layoutKeyHtml(i.layout)}` : ""},
   {key:"cellular", label:"Cellular connection", html:i=>i.cellular ? `<b>Connection:</b> Cellular (devices share one IP, each on its own port)` : ""},
   {key:"gps", label:"GPS", html:i=>i.gps ? `<b>GPS:</b> ${esc(gpsText(i.gps))}` : ""},
   {key:"inotes", label:"Intersection notes", html:i=>i.notes ? `<b>Notes:</b> ${esc(i.notes)}` : ""},
@@ -1823,7 +2454,11 @@ const PRINT_CSS = `
   .pr-n{width:1%;color:#555;text-align:right}
   .pr-ip,.pr-mac{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
   .pr-name{font-weight:600}
-  .pr-foot{margin-top:12pt;font-size:8.5pt;color:#555}`;
+  .pr-foot{margin-top:12pt;font-size:8.5pt;color:#555}
+  .pr-lay{margin:6pt 0;text-align:center;break-inside:avoid} .pr-lay svg{width:100%;max-height:150mm}
+  .laykey{border-collapse:collapse;width:100%;font-size:9.5pt;margin:4pt 0 10pt;break-inside:avoid}
+  .laykey th{text-align:left;font-size:8.5pt;text-transform:uppercase;border-bottom:1pt solid #000;padding:3pt 5pt}
+  .laykey td{padding:4pt 5pt;border-bottom:.5pt solid #999;vertical-align:top}`;
 function printChoice(){
   const cols = printColsChosen();
   if(!cols.length){ $("#printErr").textContent = "Pick at least one column."; return null; }
@@ -1974,7 +2609,7 @@ function rangeConflict(r, ownPoolId){
 
 async function saveInterDoc(v, docId){
   const key = interKey(v.street1,v.street2);
-  await db.collection("intersections").doc(docId || interDocId(key)).set({street1:v.street1, street2:v.street2, number:v.number||"", atmsId:v.atmsId||"", atmsPort:v.atmsPort||"", cellular:!!v.cellular, notes:v.notes||"", ...(v.gps ? {lat:v.gps.lat, lon:v.gps.lon} : {}), updated:new Date().toISOString()});
+  await db.collection("intersections").doc(docId || interDocId(key)).set({street1:v.street1, street2:v.street2, number:v.number||"", atmsId:v.atmsId||"", atmsPort:v.atmsPort||"", cellular:!!v.cellular, notes:v.notes||"", ...(v.gps ? {lat:v.gps.lat, lon:v.gps.lon} : {}), ...(v.layout ? {layout:v.layout} : {}), updated:new Date().toISOString()});
   return key;
 }
 
@@ -1986,7 +2621,7 @@ async function mergeInter(old, into, v){
     const now = new Date().toISOString();
     // the existing intersection keeps its details; blanks are filled from the form
     const keep = {street1:into.street1, street2:into.street2, number:into.number || v.number, atmsId:into.atmsId || v.atmsId,
-      atmsPort:into.atmsPort || v.atmsPort, cellular:into.cellular || v.cellular, notes:into.notes || v.notes, gps:into.gps || v.gps};
+      atmsPort:into.atmsPort || v.atmsPort, cellular:into.cellular || v.cellular, notes:into.notes || v.notes, gps:into.gps || v.gps, layout:into.layout || old.layout || null};
     if(keep.number && keep.number===v.number && !into.number){
       const others = idHolders(keep.number, [old.key, into.key]); if(others.length) keep.number = "";   // don't create a duplicate ID
     }
@@ -2063,6 +2698,7 @@ iform.addEventListener("submit", async e=>{
   if(!db) return err.textContent="Saving isn't available in this view.";
   const btn=$("#saveInter"); btn.disabled=true; btn.textContent="Saving…";
   try{
+    if(old?.layout) v.layout = old.layout;     // the drawing stays with the intersection, renamed or not
     await saveInterDoc(v, old && old.key===newKey && old.docId ? old.docId : null);   // edits update the same record
     if(old && old.key!==newKey){
       // rename: move devices to the new street names, then drop the old record
@@ -2432,7 +3068,7 @@ document.addEventListener("keydown", e=>{
   if(e.key==="Escape"){
     if(!$("#colMenu").classList.contains("hidden")){ $("#colMenu").classList.add("hidden"); $("#colBtn").setAttribute("aria-expanded", false); return; }
     // close the top-most dialog first
-    const closers = [["#delScrim", closeConfirm], ["#camScrim", closeCamera], ["#helpScrim", closeHelp], ["#photoScrim", closePhoto], ["#filesScrim", closeFiles], ["#cfScrim", closeCfManager],
+    const closers = [["#delScrim", closeConfirm], ["#layScrim", ()=>closeLayout()], ["#camScrim", closeCamera], ["#helpScrim", closeHelp], ["#photoScrim", closePhoto], ["#filesScrim", closeFiles], ["#cfScrim", closeCfManager],
       ["#printScrim", closePrint], ["#myAcctScrim", ()=>$("#myAcctScrim").classList.remove("open")], ["#devListScrim", closeDevList], ["#adminScrim", closeAdmin]];
     for(const [sel, close] of closers) if($(sel).classList.contains("open")) return close();
     closeEdit(); closeInter(); closePools();
@@ -3278,7 +3914,7 @@ async function impRun(){
     await run([...p.newInters.values()].map(v => ({fn: () => saveInterDoc(v)})));
     await run([...p.interUpdates.entries()].map(([key, det]) => ({fn: async () => {
       const i = inters.get(key); if(!i) return;
-      await saveInterDoc({street1: i.street1, street2: i.street2, number: det.number || i.number, atmsId: det.atmsId || i.atmsId, atmsPort: det.atmsPort || i.atmsPort, cellular: det.cellular || i.cellular, notes: i.notes, gps: det.gps || i.gps}, i.docId || null);
+      await saveInterDoc({street1: i.street1, street2: i.street2, number: det.number || i.number, atmsId: det.atmsId || i.atmsId, atmsPort: det.atmsPort || i.atmsPort, cellular: det.cellular || i.cellular, notes: i.notes, gps: det.gps || i.gps, layout: i.layout}, i.docId || null);
     }})));
     await run(p.adds.map(a => ({row: a.row, fn: () => db.collection("devices").doc().set({...a.dev, created: now, updated: now})})));
     await run(p.updates.map(u => ({row: u.row, fn: () => {
