@@ -125,6 +125,15 @@
   .instmodal .shareic{width:19px;height:19px;vertical-align:-4px;color:#0a84ff}
   .instmodal .note{font-size:13.5px;color:var(--muted);margin:8px 0 0}
   .instmodal .iosblue{color:#0a84ff;font-weight:700}
+  .instmodal ul.perks{list-style:none;padding:0;margin:10px 0 4px}
+  #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 4px);z-index:30;width:40px;height:40px;border-radius:50%;background:var(--panel);color:var(--muted);box-shadow:0 2px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;opacity:0;transform:translate(-50%,-46px);pointer-events:none}
+  #ptr.back{transition:transform .25s, opacity .25s}
+  #ptr.ready{color:var(--banner, var(--sign))}
+  #ptr.spin svg{animation:ptrspin .7s linear infinite}
+  @keyframes ptrspin{to{transform:rotate(360deg)}}
+  .instmodal ul.perks li{display:flex;gap:12px;align-items:flex-start;padding:7px 0;font-size:15px;line-height:1.4}
+  .instmodal ul.perks .pi{flex:none;width:30px;height:30px;border-radius:9px;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:17px}
+  .instmodal h3.insthow{margin:14px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
   body.mobile .modal.instmodal{padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
   .instmodal .shareic + .shareic{margin-left:2px}
   .clipic{width:1.05em;height:1.05em;vertical-align:-.18em;display:inline-block}
@@ -795,7 +804,7 @@
 <div class="scrim" id="installScrim">
   <div class="modal instmodal" role="dialog" aria-modal="true" aria-labelledby="installTitle">
     <div id="installBody"></div>
-    <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn primary" type="button" id="installOk">Got it</button></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn primary hidden" type="button" id="installNow">Install now</button><button class="btn primary" type="button" id="installOk">Got it</button></div>
   </div>
 </div>
 <div class="scrim" id="cfScrim">
@@ -1097,6 +1106,7 @@
     <details class="helpt" id="help-names"><summary>Avoid duplicate intersections</summary><div><p>Search for both streets before you add an intersection. It may already be there under another spelling.</p>
 <p>If the same place is listed twice, tap <b>Edit</b> on the one to remove and give it exactly the same street names as the one to keep. The app offers to move its devices and files across and remove the old one. Never do this with the NB and SB sides of an interchange.</p></div></details>
     <details class="helpt" id="help-install"><summary>Install Traffic-IP on your phone</summary><div><p>On a phone or tablet, tap <b>Install</b> in the top banner (or <b>⚙ → 📲 Install app</b>) for the steps on that device. In short:</p><ul><li><b>iPhone / iPad:</b> in Safari tap the three-line menu button next to the address bar, then <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. (On older iPhones, Share is right in the toolbar.)</li><li><b>Android:</b> in Chrome tap <b>⋮</b>, then <b>Install app</b> (or <b>Add to Home screen</b>). Some phones show an Install prompt straight away.</li></ul><p>Open it from the new icon and sign in. The installed app opens full screen, and it's what <b>offline access</b> uses. Once it's installed, the menu item goes away.</p></div></details>
+    <details class="helpt" id="help-refresh"><summary>Refresh the app</summary><div><p>In the installed app, pull down from the top of the list and let go when the circle turns blue — the app reloads with the latest version and data. (In a browser tab, use the browser's own refresh.) Changes by others normally appear by themselves; see <b>Is what I see up to date?</b></p></div></details>
     <details class="helpt saOnly" id="help-push"><summary>Notifications</summary><div><p>The installed app asks once whether Traffic-IP may send notifications — the first time you tap anything after opening it from the home screen. Tap <b>Allow</b> and the device is signed up.</p><p>Traffic-IP doesn't send any notifications yet. Allowing them now means future alerts work without reinstalling the app.</p><p>Turn them off or on for one device, or send yourself a test, under <b>⚙ → Account → Notifications on this device</b>. Signing out signs the device off.</p></div></details>
     <details class="helpt" id="help-layout-copy"><summary>Copy a layout to or from another intersection</summary><div><p>In the layout window, tap <b>⧉ Copy</b>.</p><ul><li><b>Copy from…</b> — pick an intersection that has a layout. Its legs, north, cabinet, lanes, phases and detector channels are loaded here so you can adjust them; nothing is saved until you tap <b>Save layout</b>, and <b>Undo</b> brings back what was there.</li><li><b>Copy to…</b> — tick one or more intersections and tap <b>Copy</b>. This layout is saved to each of them (you're asked first if any already have one).</li></ul><p>Street names on the legs switch to the other intersection's streets. Directions, lanes and channels are copied as they are, so check each copy.</p></div></details>
     <details class="helpt" id="help-layout-draw"><summary>Draw an intersection layout</summary><div><p>Tap <b>🚦 Layout</b> on the intersection, then go through the steps:</p>
@@ -1244,7 +1254,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-38";
+const APP_VERSION = "26.12.25-39";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -1704,7 +1714,8 @@ $("#themeScrim").addEventListener("click", e=>{
   theme = b.dataset.pick;
   try{ localStorage.setItem(THEME_KEY, theme); localStorage.setItem(THEME_ASKED, "1"); }catch{}
   applyTheme(); $("#themeScrim").classList.remove("open");
-  toast(`Theme: ${THEME_LABEL[theme].slice(2)} — change it any time under ⚙ → Theme`);
+  if(installWillAsk()) setTimeout(maybeAskInstall, 300);
+  else toast(`Theme: ${THEME_LABEL[theme].slice(2)} — change it any time under ⚙ → Theme`);
 });
 $("#themeBtn").onclick = ()=>{
   theme = THEMES[(THEMES.indexOf(theme)+1) % THEMES.length];
@@ -3450,7 +3461,7 @@ const MENU_IC = `<svg class="shareic menuic" viewBox="0 0 24 24" aria-label="men
 const ADDHOME_IC = `<svg class="shareic menuic" viewBox="0 0 24 24" aria-label="Add to Home Screen icon"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 8v8M8 12h8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
 const SHARE_IC = `<svg class="shareic" viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M8 7l4-4 4 4M7 11H5.5A1.5 1.5 0 0 0 4 12.5v7A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function installSteps(){
-  const after = `<p class="note">Installed, it opens full screen without the browser bars and stays signed in. It's also needed for <b>offline access</b> (⚙ → Account).</p>`;
+  const after = `<p class="note after">Installed, it opens full screen without the browser bars and stays signed in. It's also needed for <b>offline access</b> (⚙ → Account).</p>`;
   if(isIOS){
     const iPad = /iPad/.test(UA) || /Macintosh/.test(UA), otherBrowser = /CriOS|FxiOS|EdgiOS/.test(UA);
     const first = otherBrowser
@@ -3475,15 +3486,76 @@ function installSteps(){
     <p class="note">In Samsung Internet, tap the menu <b>☰</b>, then <b>Add page to</b> → <b>Home screen</b>.</p>${after}`;
 }
 function closeInstall(){ $("#installScrim").classList.remove("open"); }
+// first run on a phone: once per device, after the first sign-in (and the look picker), suggest installing
+const INSTALL_ASKED = "traffic-ip-install-asked";
+function installPerks(){
+  const unlock = isIOS ? "Face ID" : "your phone's face or fingerprint unlock";
+  return `<h2 id="installTitle">Get the Traffic-IP app</h2>
+    <p class="hint" style="margin:0 0 4px">Install it on this ${isIOS && /iPad|Macintosh/.test(UA) ? "iPad" : "phone"} for the best experience in the field:</p>
+    <ul class="perks">
+      <li><span class="pi">📲</span><span><b>Opens like an app</b> — from your home screen, full screen, and stays signed in.</span></li>
+      <li><span class="pi">🔒</span><span><b>Unlock with ${unlock}</b> — keep an encrypted copy of the inventory on the device for offline access.</span></li>
+      <li><span class="pi">📶</span><span><b>Works without a signal</b> — look things up and take photos offline; they upload when you're back online.</span></li>
+      <li><span class="pi">🔔</span><span><b>Notifications</b> — the app can alert you as Traffic-IP adds them, with no reinstall needed.</span></li>
+    </ul>`;
+}
+function showInstallDialog(intro){
+  const canPrompt = !!installPrompt;
+  $("#installBody").innerHTML = (intro ? installPerks() + (canPrompt ? "" : `<h3 class="insthow">How to install</h3>`) : "") + (intro && canPrompt ? "" : installSteps().replace(intro ? /<h2[^>]*>.*?<\/h2><p class="hint"[^>]*>.*?<\/p>/ : /$^/, ""));
+  $("#installNow").classList.toggle("hidden", !canPrompt);
+  if(intro) $("#installBody").querySelectorAll(".note.after").forEach(n => n.remove());   // the perks already say it
+  $("#installOk").classList.toggle("primary", !canPrompt);
+  $("#installScrim").classList.add("open"); $("#installScrim").scrollTop = 0;
+  (canPrompt ? $("#installNow") : $("#installOk")).focus({preventScroll:true});
+}
+function installWillAsk(){ try{ return !!window.__STANDALONE && !runningAsApp() && (isIOS || isAndroid) && !localStorage.getItem(INSTALL_ASKED); }catch{ return false; } }
+function maybeAskInstall(){
+  if(!installWillAsk()) return;
+  try{ if(localStorage.getItem(INSTALL_ASKED)) return; localStorage.setItem(INSTALL_ASKED, "1"); }catch{ return; }
+  if(document.querySelector(".scrim.open")) { try{ localStorage.removeItem(INSTALL_ASKED); }catch{} return; }
+  showInstallDialog(true);
+}
 async function startInstall(){
   if(installPrompt){ const p = installPrompt; installPrompt = null; p.prompt(); await p.userChoice.catch(() => null); updateInstall(); return; }
-  $("#installBody").innerHTML = installSteps(); $("#installScrim").classList.add("open"); $("#installOk").focus();
+  showInstallDialog(false);
 }
+$("#installNow").addEventListener("click", async () => { closeInstall(); const p = installPrompt; if(!p) return; installPrompt = null; p.prompt(); await p.userChoice.catch(() => null); updateInstall(); });
 $("#installBtn").addEventListener("click", startInstall);
 $("#installHdrBtn").addEventListener("click", startInstall);
 $("#installOk").addEventListener("click", closeInstall);
 $("#installScrim").addEventListener("mousedown", e => { if(e.target===$("#installScrim")) closeInstall(); });
 updateInstall();
+
+/* ---------- pull down to refresh (installed app; browsers have their own) ---------- */
+(() => {
+  const ind = document.createElement("div"); ind.id = "ptr"; ind.setAttribute("aria-hidden", "true");
+  ind.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  document.body.appendChild(ind);
+  const NEED = 72;                       // how far to pull (after damping) before letting go refreshes
+  let startY = null, pull = 0, busy = false;
+  const on = () => runningAsApp() && document.body.classList.contains("mobile");
+  const show = d => { ind.style.transform = `translate(-50%, ${Math.min(d, NEED + 30) - 46}px) rotate(${d * 4}deg)`; ind.style.opacity = Math.min(1, d / NEED); ind.classList.toggle("ready", d >= NEED); };
+  const reset = () => { ind.classList.add("back"); show(0); setTimeout(() => ind.classList.remove("back"), 250); startY = null; pull = 0; };
+  addEventListener("touchstart", e => {
+    if(busy || !on() || e.touches.length !== 1 || window.scrollY > 0 || document.querySelector(".scrim.open") || document.body.classList.contains("menu-open")) return;
+    startY = e.touches[0].clientY; pull = 0;
+  }, { passive: true });
+  addEventListener("touchmove", e => {
+    if(startY === null) return;
+    const dy = e.touches[0].clientY - startY;
+    if(dy <= 0 || window.scrollY > 0){ if(pull) reset(); else startY = null; return; }
+    pull = dy * 0.5; show(pull);
+    if(e.cancelable) e.preventDefault();          // keep the page still while pulling
+  }, { passive: false });
+  addEventListener("touchend", () => {
+    if(startY === null) return;
+    if(pull < NEED) return reset();
+    if(!navigator.onLine){ reset(); return toast("No connection — try again when you're back online"); }
+    busy = true; ind.classList.add("spin"); show(NEED);
+    setTimeout(() => location.reload(), 250);
+  });
+  addEventListener("touchcancel", () => { if(startY !== null) reset(); });
+})();
 
 /* ---------- push notifications (installed app) ----------
    Like signing up for reminders in Guess the Gift: browsers only let a page ask from a tap, so the first tap
@@ -5281,7 +5353,7 @@ update();
   }, ()=>{});
   let gotDev=false, gotInt=false, gotPool=false, gotOpt=false;
   const timer = setTimeout(()=>setStatus(inters.size ? "Showing saved data — it may be out of date while reconnecting." : "Can't reach the inventory yet — still trying…", true), 10000);
-  const settle = ()=>{ if(gotDev && gotInt && gotPool && gotOpt){ clearTimeout(timer); setStatus(""); if(!settle.done){ settle.done = true; loadedOnce = true; showOffBar(); setTimeout(sendQueue, 500); setTimeout(maybeAskTheme, 300); } } };
+  const settle = ()=>{ if(gotDev && gotInt && gotPool && gotOpt){ clearTimeout(timer); setStatus(""); if(!settle.done){ settle.done = true; loadedOnce = true; showOffBar(); setTimeout(sendQueue, 500); setTimeout(()=>{ maybeAskTheme(); maybeAskInstall(); }, 300); } } };
   const onErr = ()=>{ clearTimeout(timer); setStatus("The inventory couldn't be loaded. Reload the page to try again.", true); };
   db.collection("devices").onSnapshot(snap=>{
     devices = snap.docs.map(s=>({id:s.id, ...s.data()}));
