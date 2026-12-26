@@ -1,5 +1,5 @@
 // Traffic-IP — standalone server
-const VERSION = "26.12.25-19";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
+const VERSION = "26.12.25-20";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
 // No external dependencies: Node.js 22.5+ built-ins only (storage uses the built-in node:sqlite).
 "use strict";
 const http = require("http");
@@ -504,7 +504,7 @@ function serveManifest(req, res) {
   const v = encodeURIComponent(currentIcon().tag), type = currentIcon().type;
   const body = JSON.stringify({
     name: "Traffic-IP", short_name: "Traffic-IP", start_url: "/", scope: "/", display: "standalone",
-    background_color: "#f4f5f2", theme_color: bannerColor() || "#1f6f4a",
+    background_color: "#f4f5f2", theme_color: bannerColor() || "#0b5394",
     icons: [{ src: `/icon-192.png?v=${v}`, sizes: "192x192", type, purpose: "any" }, { src: `/icon-512.png?v=${v}`, sizes: "512x512", type, purpose: "any" }],
   });
   res.writeHead(200, { "Content-Type": "application/manifest+json", "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });

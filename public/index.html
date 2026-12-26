@@ -9,7 +9,7 @@
 <style>
   :root{
     --bg:#f4f5f2; --panel:#ffffff; --ink:#1c2321; --muted:#66706c; --line:#dfe3df;
-    --accent:#e0a100; --accent-ink:#1c2321; --sign:#1f6f4a; --danger:#b3261e; --chip:#eef1ec;
+    --accent:#e0a100; --accent-ink:#1c2321; --sign:#1f6f4a; --banner:#0b5394; --danger:#b3261e; --chip:#eef1ec;
     --mono:'IBM Plex Mono',ui-monospace,monospace; --sans:'IBM Plex Sans',system-ui,sans-serif;
   }
   /* theme: Light or Dark (⚙ menu → Theme); before a choice the device setting decides the starting one */
@@ -527,7 +527,7 @@
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#1f6f4a">
+<meta name="theme-color" content="#0b5394">
 <meta name="apple-mobile-web-app-title" content="Traffic-IP">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -856,7 +856,7 @@
       <p class="hint" style="margin:0 0 10px;font-size:14px">The color of the bar across the top of the app<span class="saOnly"> and the sign-in screen</span>, for everyone. Text on it turns dark automatically on light colors.</p>
       <div class="swatches" id="bannerSwatches"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
-        <label class="colorpick">Pick any color <input type="color" id="bannerColor" value="#1f6f4a"></label>
+        <label class="colorpick">Pick any color <input type="color" id="bannerColor" value="#0b5394"></label>
         <span class="hint" id="bannerHex" style="font-family:var(--mono)"></span>
         <button type="button" class="btn ghost" id="bannerReset">Use default</button>
       </div>
@@ -1156,7 +1156,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-19";
+const APP_VERSION = "26.12.25-20";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -3468,8 +3468,8 @@ function openAdmin(){ showLogo(); showBannerControls(); showBackupControls(); sh
 let brandLogo = "";
 /* ---------- banner color (Admin → Settings → Customization) ---------- */
 let brandDoc = {};                       // the whole admin/branding record, so saving one part keeps the others
-const DEFAULT_BANNER = "#1f6f4a";
-const BANNER_PRESETS = ["#1f6f4a","#0b5394","#003f87","#1c2b3a","#5b2a86","#a61b29","#c2410c","#b7791f","#0f766e","#374151","#111111","#e5e7eb"];
+const DEFAULT_BANNER = "#0b5394";
+const BANNER_PRESETS = ["#0b5394","#1f6f4a","#003f87","#1c2b3a","#5b2a86","#a61b29","#c2410c","#b7791f","#0f766e","#374151","#111111","#e5e7eb"];
 const validHex = c => /^#[0-9a-f]{6}$/i.test(String(c||""));
 function bannerInk(hex){   // dark text on light colors, white on dark (WCAG relative luminance)
   const lin = v => { v /= 255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); };
@@ -3487,7 +3487,7 @@ function showBannerControls(){
   const cur = validHex(brandDoc.bannerColor) ? brandDoc.bannerColor.toLowerCase() : "";
   $("#bannerSwatches").innerHTML = BANNER_PRESETS.map(c=>`<button type="button" class="swatch ${cur===c || (!cur && c===DEFAULT_BANNER) ? "on" : ""}" data-banner="${c}" style="background:${c}" title="${c}${c===DEFAULT_BANNER ? " (default)" : ""}" aria-label="Banner color ${c}"></button>`).join("");
   $("#bannerColor").value = cur || DEFAULT_BANNER;
-  $("#bannerHex").textContent = cur ? cur.toUpperCase() : "Default green";
+  $("#bannerHex").textContent = cur ? cur.toUpperCase() : "Default blue (#0B5394)";
   const ro = !canManage(); ["#bannerColor","#bannerReset"].forEach(x=>$(x).disabled = ro); $("#bannerSwatches").querySelectorAll("button").forEach(b=>b.disabled = ro);
 }
 async function saveBanner(c){

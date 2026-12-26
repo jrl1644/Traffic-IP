@@ -9,7 +9,7 @@ out = src.replace(marker, '\n<script src="/offline.js"></script>\n<script src="/
 head_tags = """<link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#1f6f4a">
+<meta name="theme-color" content="#0b5394">
 <meta name="apple-mobile-web-app-title" content="Traffic-IP">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
