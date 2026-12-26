@@ -101,6 +101,21 @@
   .laykey td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
   .btn.sm{padding:5px 10px;font-size:13px;min-height:0}
   .laybtn{white-space:nowrap}
+  #layCopyScrim{z-index:11}
+  .laycopymodal{max-width:520px}
+  .laycopytabs{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:4px 0 8px}
+  .laycopytabs .btn{border:none;border-radius:0}
+  .laycopytabs .btn + .btn{border-left:1px solid var(--line)}
+  .laycopytabs .btn.on{background:var(--banner, var(--sign));color:var(--banner-ink, #fff)}
+  #layCopyQ{width:100%;margin:4px 0 8px}
+  .laycopylist{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+  body.mobile .laycopylist{max-height:none}
+  .laycopyrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line);cursor:pointer;font-size:15px}
+  .laycopyrow:first-child{border-top:none}
+  .laycopyrow:hover{background:var(--chip)}
+  .laycopyrow .hint{margin-left:auto;font-size:12.5px;white-space:nowrap}
+  .laycopyrow input{flex:none;width:18px;height:18px;margin:0}
+  .laycopyempty{padding:14px;color:var(--muted);font-size:14px}
   .instmodal{max-width:440px}
   .instmodal h2{margin:0 0 6px}
   .instmodal ol.steps{list-style:none;counter-reset:st;padding:0;margin:14px 0 6px}
@@ -647,12 +662,30 @@
     </div>
     <div class="layfoot">
       <span class="err" id="layErr"></span>
+      <button type="button" class="btn ghost hidden" id="layCopy" title="Copy a layout from or to another intersection">⧉ Copy</button>
       <button type="button" class="btn ghost hidden" id="layPrint">Print</button>
       <button type="button" class="btn hidden" id="layEdit">Edit layout</button>
       <button type="button" class="btn ghost" id="layUndo" disabled title="Undo the last change (Ctrl+Z / ⌘Z)">↶ Undo</button>
       <button type="button" class="btn" id="layBack">Back</button>
       <button type="button" class="btn" id="layCancel">Cancel</button>
       <button type="button" class="btn primary" id="layNext">Next</button>
+    </div>
+  </div>
+</div>
+<div class="scrim" id="layCopyScrim">
+  <div class="modal laycopymodal" role="dialog" aria-modal="true" aria-labelledby="layCopyTitle">
+    <h2 id="layCopyTitle">Copy layout</h2>
+    <div class="seg laycopytabs" role="tablist">
+      <button type="button" class="btn ghost" data-lctab="from" role="tab">Copy from…</button>
+      <button type="button" class="btn ghost" data-lctab="to" role="tab">Copy to…</button>
+    </div>
+    <p class="hint" id="layCopyHint"></p>
+    <input type="search" id="layCopyQ" placeholder="Filter intersections" autocomplete="off">
+    <div class="laycopylist" id="layCopyList"></div>
+    <div class="err" id="layCopyErr"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+      <button type="button" class="btn" id="layCopyCancel">Cancel</button>
+      <button type="button" class="btn primary hidden" id="layCopyGo">Copy</button>
     </div>
   </div>
 </div>
@@ -759,7 +792,7 @@
 <div class="scrim" id="installScrim">
   <div class="modal instmodal" role="dialog" aria-modal="true" aria-labelledby="installTitle">
     <div id="installBody"></div>
-    <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn primary" type="button" id="installOk">Got it</button></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn primary" type="button" id="installOk">Got it</button></div>
   </div>
 </div>
 <div class="scrim" id="cfScrim">
@@ -1053,6 +1086,7 @@
     <details class="helpt" id="help-names"><summary>Avoid duplicate intersections</summary><div><p>Search for both streets before you add an intersection. It may already be there under another spelling.</p>
 <p>If the same place is listed twice, tap <b>Edit</b> on the one to remove and give it exactly the same street names as the one to keep. The app offers to move its devices and files across and remove the old one. Never do this with the NB and SB sides of an interchange.</p></div></details>
     <details class="helpt" id="help-install"><summary>Install Traffic-IP on your phone</summary><div><p>On a phone or tablet, tap <b>Install</b> in the top banner (or <b>⚙ → 📲 Install app</b>) for the steps on that device. In short:</p><ul><li><b>iPhone / iPad:</b> in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>.</li><li><b>Android:</b> in Chrome tap <b>⋮</b>, then <b>Install app</b> (or <b>Add to Home screen</b>). Some phones show an Install prompt straight away.</li></ul><p>Open it from the new icon and sign in. The installed app opens full screen, and it's what <b>offline access</b> uses. Once it's installed, the menu item goes away.</p></div></details>
+    <details class="helpt" id="help-layout-copy"><summary>Copy a layout to or from another intersection</summary><div><p>In the layout window, tap <b>⧉ Copy</b>.</p><ul><li><b>Copy from…</b> — pick an intersection that has a layout. Its legs, north, cabinet, lanes, phases and detector channels are loaded here so you can adjust them; nothing is saved until you tap <b>Save layout</b>, and <b>Undo</b> brings back what was there.</li><li><b>Copy to…</b> — tick one or more intersections and tap <b>Copy</b>. This layout is saved to each of them (you're asked first if any already have one).</li></ul><p>Street names on the legs switch to the other intersection's streets. Directions, lanes and channels are copied as they are, so check each copy.</p></div></details>
     <details class="helpt" id="help-layout-draw"><summary>Draw an intersection layout</summary><div><p>Tap <b>🚦 Layout</b> on the intersection, then go through the steps:</p>
 <ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name (long names are shortened, like “Southeast Mill Plain Boulevard” → “SE Mill Plain Blvd”). With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like. Tap the corner where the cabinet is, then drag <b>CAB</b> to the exact spot.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channels for each lane — stop bar (drawn blue) and advance (drawn red, further back). Give two lanes side by side the same channel and it's drawn as one box across both.</li></ol>
 <p>Made a mistake? <b>↶ Undo</b> steps back one change at a time, until you save.</p>
@@ -1198,7 +1232,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-29";
+const APP_VERSION = "26.12.25-30";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -2196,6 +2230,7 @@ function renderLayout(){
   $("#layNext").textContent = !edit ? "Close" : layStep===LAY_STEPS.length-1 ? "Save layout" : "Next";
   $("#layEdit").classList.toggle("hidden", edit || !can("inters.edit") || offline());
   $("#layPrint").classList.toggle("hidden", edit);
+  $("#layCopy").classList.toggle("hidden", !can("inters.edit") || offline());
   $("#layCancel").textContent = edit ? "Cancel" : "Close";
   $("#layCancel").classList.toggle("hidden", !edit);
   syncUndo();
@@ -2324,12 +2359,10 @@ async function layoutPng(svg){
     return await new Promise(r => c.toBlob(r, "image/png"));
   } finally { URL.revokeObjectURL(url); }
 }
-async function saveLayout(){
-  const err = $("#layErr"), why = layValidate(); if(why) return err.textContent = why;
-  const btn = $("#layNext"); btn.disabled = true; btn.textContent = "Saving…"; err.textContent = "";
-  try{
-    const i = layInter, old = i.layout?.fileId || "";
-    const out = {...cloneLayout(lay), v:1, updated:new Date().toISOString(), by: me.name || me.username || ""};
+// saves a layout onto intersection i: the record, plus (self-hosted) its picture in Files
+async function storeLayout(i, src){
+    const old = i.layout?.fileId || "";
+    const out = {...cloneLayout(src), v:1, updated:new Date().toISOString(), by: me.name || me.username || ""};
     delete out.fileId;
     if(window.__STANDALONE){
       // the picture first, so the record can point at it
@@ -2342,10 +2375,100 @@ async function saveLayout(){
     const v = {street1:i.street1, street2:i.street2, number:i.number, atmsId:i.atmsId, atmsPort:i.atmsPort, cellular:i.cellular, notes:i.notes, gps:i.gps, layout:out};
     await saveInterDoc(doc ? {...v, street1:doc.street1||i.street1, street2:doc.street2||i.street2} : v, i.docId || null);
     if(old && old !== out.fileId && window.__STANDALONE) await window.__api("DELETE", `/api/files/${encodeURIComponent(old)}`).catch(()=>{});
-    layDirty = false; toast("Layout saved"); touchRecent(i.key); closeLayout(true);
+    touchRecent(i.key);
+}
+async function saveLayout(){
+  const err = $("#layErr"), why = layValidate(); if(why) return err.textContent = why;
+  const btn = $("#layNext"); btn.disabled = true; btn.textContent = "Saving…"; err.textContent = "";
+  try{
+    await storeLayout(layInter, lay);
+    layDirty = false; toast("Layout saved"); closeLayout(true);
   }catch(ex){ err.textContent = ex?.message || writeError(ex); }
   finally{ btn.disabled = false; if(layInter) renderLayout(); }
 }
+/* ---------- copy a layout between intersections ---------- */
+// street names on the legs follow the intersection: a leg named after the source's first street gets the target's first street
+function retargetLayout(src, from, to){
+  const out = cloneLayout(src); delete out.fileId; delete out.updated; delete out.by;
+  const k = x => norm(plainStreet(fixStreet(abbrevStreet(String(x||"")))));
+  // a street both intersections share keeps its name; the other one takes the remaining street
+  const fs = [from.street1, from.street2], ts = [to.street1, to.street2], map = [];
+  fs.forEach(f => { const j = ts.findIndex(t => t && k(t) === k(f)); if(j >= 0){ map.push([f, ts[j]]); ts[j] = null; } });
+  fs.filter(f => !map.some(([a]) => a===f)).forEach(f => { const j = ts.findIndex(Boolean); if(j >= 0){ map.push([f, ts[j]]); ts[j] = null; } });
+  out.legs.forEach(l => { const hit = map.find(([a]) => a && k(l.name) === k(a)); if(hit) l.name = abbrevStreet(plainStreet(hit[1])); });
+  return out;
+}
+let layCopyTab = "from", layCopyPick = new Set();
+function openLayCopy(){
+  if(!lay) return;
+  layCopyTab = layMode==="edit" || !layInter.layout ? "from" : "to"; layCopyPick = new Set();
+  $("#layCopyQ").value = ""; $("#layCopyErr").textContent = "";
+  renderLayCopy(); $("#layCopyScrim").classList.add("open"); $("#layCopyQ").focus();
+}
+function closeLayCopy(){ $("#layCopyScrim").classList.remove("open"); }
+function renderLayCopy(){
+  document.querySelectorAll("[data-lctab]").forEach(b => { const on = b.dataset.lctab===layCopyTab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+  const q = norm($("#layCopyQ").value), here = layInter.key;
+  const match = i => !q || norm(interLabel(i) + " " + (i.number||"")).includes(q);
+  const all = [...inters.values()].filter(i => i.key!==here).sort((a,b) => interLabel(a).localeCompare(interLabel(b)));
+  const go = $("#layCopyGo");
+  if(layCopyTab==="from"){
+    $("#layCopyHint").textContent = "Pick an intersection to start from its layout — legs, north, cabinet, lanes, phases and detector channels. You can change anything before saving.";
+    const list = all.filter(i => i.layout && match(i));
+    $("#layCopyList").innerHTML = list.map(i => `<div class="laycopyrow" data-lcfrom="${esc(i.key)}" role="button" tabindex="0"><b>${esc(interLabel(i))}</b><span class="hint">${esc(i.number||"")}${i.layout.updated ? " · " + esc(fmtDate(i.layout.updated)) : ""}</span></div>`).join("")
+      || `<div class="laycopyempty">${all.some(i=>i.layout) ? "No intersection with a layout matches." : "No other intersection has a layout yet."}</div>`;
+    go.classList.add("hidden");
+  } else {
+    $("#layCopyHint").textContent = `Save this layout${layMode==="edit" && layDirty ? " (with your unsaved changes)" : ""} to the intersections you tick. Street names switch to each intersection's streets. Check each one afterwards.`;
+    const list = all.filter(match);
+    $("#layCopyList").innerHTML = list.map(i => `<label class="laycopyrow"><input type="checkbox" data-lcto="${esc(i.key)}"${layCopyPick.has(i.key) ? " checked" : ""}><b>${esc(interLabel(i))}</b><span class="hint">${i.layout ? "has a layout — will be replaced" : esc(i.number||"")}</span></label>`).join("")
+      || `<div class="laycopyempty">No intersection matches.</div>`;
+    go.classList.remove("hidden"); go.disabled = !layCopyPick.size;
+    go.textContent = layCopyPick.size ? `Copy to ${layCopyPick.size} intersection${layCopyPick.size===1 ? "" : "s"}` : "Copy";
+  }
+}
+function layCopyFrom(key){
+  const src = inters.get(key); if(!src?.layout) return;
+  const apply = () => {
+    if(layMode!=="edit"){ layMode = "edit"; layStep = 0; }
+    lay = retargetLayout(src.layout, src, layInter);
+    lay.legs.forEach(l => { l.lanes ||= []; l.lanes.forEach(x => { x.det ||= []; x.adv ||= []; }); l.ph ||= {L:"",T:"",R:"",U:"",P:""}; });
+    layChanged(); closeLayCopy(); renderLayout();
+    toast(`Copied from ${interLabel(src)} — check it, then save`);
+  };
+  const hasWork = layInter.layout || layHist.length;
+  if(hasWork){ openConfirm("Replace this layout?", `The drawing here will be replaced with the layout from <b>${esc(interLabel(src))}</b>. Nothing is saved until you tap <b>Save layout</b>, and <b>Undo</b> brings it back.`, "Replace", apply); }
+  else apply();
+}
+async function layCopyTo(){
+  const why = layValidate(); if(why){ $("#layCopyErr").textContent = why; return; }
+  const targets = [...layCopyPick].map(k => inters.get(k)).filter(Boolean); if(!targets.length) return;
+  const replacing = targets.filter(i => i.layout);
+  const run = async () => {
+    const go = $("#layCopyGo"); go.disabled = true; $("#layCopyErr").textContent = "";
+    let done = 0; const failed = [];
+    for(const i of targets){
+      go.textContent = `Copying ${done+1} of ${targets.length}…`;
+      try{ await storeLayout(i, retargetLayout(lay, layInter, i)); done++; }
+      catch(ex){ failed.push(`${interLabel(i)}: ${ex?.message || writeError(ex)}`); }
+    }
+    if(failed.length){ $("#layCopyErr").textContent = `Copied to ${done}; ${failed.length} failed — ${failed.join("; ")}`; go.disabled = false; renderLayCopy(); return; }
+    closeLayCopy(); toast(`Layout copied to ${done} intersection${done===1 ? "" : "s"}`);
+  };
+  if(replacing.length) openConfirm("Replace existing layouts?", `${replacing.length===1 ? `<b>${esc(interLabel(replacing[0]))}</b> already has a layout` : `${replacing.length} of these already have a layout`}. It will be replaced with this one.`, "Replace and copy", run);
+  else run();
+}
+$("#layCopy").addEventListener("click", openLayCopy);
+$("#layCopyCancel").addEventListener("click", closeLayCopy);
+$("#layCopyGo").addEventListener("click", layCopyTo);
+$("#layCopyQ").addEventListener("input", renderLayCopy);
+$("#layCopyScrim").addEventListener("mousedown", e => { if(e.target===$("#layCopyScrim")) closeLayCopy(); });
+$("#layCopyScrim").addEventListener("click", e => {
+  const tab = e.target.closest("[data-lctab]"); if(tab){ layCopyTab = tab.dataset.lctab; $("#layCopyErr").textContent = ""; return renderLayCopy(); }
+  const f = e.target.closest("[data-lcfrom]"); if(f) return layCopyFrom(f.dataset.lcfrom);
+});
+$("#layCopyScrim").addEventListener("keydown", e => { const f = e.target.closest?.("[data-lcfrom]"); if(f && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); layCopyFrom(f.dataset.lcfrom); } });
+$("#layCopyScrim").addEventListener("change", e => { const c = e.target.closest("[data-lcto]"); if(!c) return; c.checked ? layCopyPick.add(c.dataset.lcto) : layCopyPick.delete(c.dataset.lcto); renderLayCopy(); });
 function printLayout(){
   const i = layInter; if(!i) return;
   const html = `<div class="pr"><div class="pr-head"><h1 class="pr-title">${esc(plainStreet(i.street1))} &amp; ${esc(plainStreet(i.street2))} — layout</h1></div>
@@ -3272,7 +3395,7 @@ document.addEventListener("keydown", e=>{
   if(e.key==="Escape"){
     if(!$("#colMenu").classList.contains("hidden")){ $("#colMenu").classList.add("hidden"); $("#colBtn").setAttribute("aria-expanded", false); return; }
     // close the top-most dialog first
-    const closers = [["#installScrim", closeInstall], ["#delScrim", closeConfirm], ["#layScrim", ()=>closeLayout()], ["#camScrim", closeCamera], ["#helpScrim", closeHelp], ["#photoScrim", closePhoto], ["#filesScrim", closeFiles], ["#cfScrim", closeCfManager],
+    const closers = [["#installScrim", closeInstall], ["#delScrim", closeConfirm], ["#layCopyScrim", closeLayCopy], ["#layScrim", ()=>closeLayout()], ["#camScrim", closeCamera], ["#helpScrim", closeHelp], ["#photoScrim", closePhoto], ["#filesScrim", closeFiles], ["#cfScrim", closeCfManager],
       ["#printScrim", closePrint], ["#myAcctScrim", ()=>$("#myAcctScrim").classList.remove("open")], ["#devListScrim", closeDevList], ["#adminScrim", closeAdmin]];
     for(const [sel, close] of closers) if($(sel).classList.contains("open")) return close();
     closeEdit(); closeInter(); closePools();
