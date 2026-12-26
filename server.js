@@ -1,5 +1,5 @@
 // Traffic-IP — standalone server
-const VERSION = "26.12.25-45";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
+const VERSION = "26.12.25-46";   // YY.MM.DD-revision — keep in step with APP_VERSION in app-source.html
 // No external dependencies: Node.js 22.5+ built-ins only (storage uses the built-in node:sqlite).
 "use strict";
 const http = require("http");
@@ -548,10 +548,14 @@ function serveStatic(req, res, urlPath) {
   // the page's icon links carry the icon's version, so phones (and proxies) fetch a new home-screen icon when it changes
   const iconTag = page ? encodeURIComponent(currentIcon().tag) : "";
   const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}${page ? "-" + crypto.createHash("sha1").update(iconTag).digest("hex").slice(0, 6) : ""}"`;
-  const headers = { "Content-Type": MIME[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-cache", ETag: etag, ...SECURITY_HEADERS };
+  // the page and its scripts: browsers check every time, and shared caches (proxies, CDNs) must not keep them
+  const headers = { "Content-Type": MIME[path.extname(file)] || "application/octet-stream", "Cache-Control": page || /\.(js|html)$/.test(file) ? "no-cache, private" : "no-cache", ETag: etag, ...SECURITY_HEADERS };
   if (String(req.headers["if-none-match"] || "").replace(/^W\//, "") === etag) { res.writeHead(304, headers); return res.end(); }
   res.writeHead(200, headers);
-  if (page) return res.end(fs.readFileSync(file, "utf8").replace(/href="\/(favicon\.png|apple-touch-icon\.png|manifest\.webmanifest)"/g, (_, f) => `href="/${f}?v=${iconTag}"`));
+  // scripts carry the app version, so a proxy or browser can never hand out an old copy after an update
+  if (page) return res.end(fs.readFileSync(file, "utf8")
+    .replace(/href="\/(favicon\.png|apple-touch-icon\.png|manifest\.webmanifest)"/g, (_, f) => `href="/${f}?v=${iconTag}"`)
+    .replace(/src="\/(standalone\.js|offline\.js)"/g, (_, f) => `src="/${f}?v=${encodeURIComponent(VERSION)}"`));
   fs.createReadStream(file).pipe(res);
 }
 
