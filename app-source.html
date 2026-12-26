@@ -1266,7 +1266,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-40";
+const APP_VERSION = "26.12.25-41";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -3508,7 +3508,7 @@ function installPerks(){
       <li><span class="pi">📲</span><span><b>Opens like an app</b> from your home screen</span></li>
       <li><span class="pi">🔒</span><span><b>${unlock} unlock</b> for offline access</span></li>
       <li><span class="pi">📶</span><span><b>Works without cell service</b>, photos upload later</span></li>
-      <li><span class="pi">🔔</span><span><b>Notifications</b>, ready when they're added</span></li>
+      <li><span class="pi">🔔</span><span><b>Notifications of changes</b></span></li>
     </ul>`;
 }
 function installStepsShort(){
