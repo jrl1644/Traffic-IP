@@ -257,7 +257,12 @@
   body.mobile .ghead .gact .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px!important;font-size:12px;line-height:1.15;min-height:50px;position:relative}
   body.mobile .ghead .gact .btn .bi{font-size:18px;line-height:1;height:21px;display:flex;align-items:center;justify-content:center}
   body.mobile .ghead .gact .btn .bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-  body.mobile .ghead .gact .filesbtn .fcount{position:absolute;top:3px;right:4px;margin:0;font-size:10.5px}
+  body.mobile .ghead .gact .filesbtn .fcount, body.mobile .ghead .gact .devbtn .fcount, body.mobile .ghead .gact .gmore .fcount{position:absolute;top:3px;right:4px;margin:0;font-size:10.5px}
+  body .ghead .gact .gmore .fcount{display:none} body.mobile .ghead:not(.moreopen) .gact .gmore .fcount{display:inline-block}
+  /* the device count lives on + Device; the details line keeps only "x of y devices match" while searching */
+  .ghead .count:empty{display:none}
+  body:not(.mobile) .ghead .gact{margin-left:auto}
+  body:not(.mobile) .ghead .maplink ~ .gact, body:not(.mobile) .ghead .count:not(:empty) ~ .gact{margin-left:0}
   body.mobile .ghead .gact .gmore .bi{font-weight:700}
   body:not(.mobile) .gmore, body:not(.mobile) .gmap{display:none}
   body.mobile .gact .btn{border:1px solid var(--line);background:var(--panel)}
@@ -311,7 +316,7 @@
   .tdark{background:#141816} .tdark i{background:#2f9a68} .tdark b{background:#1c211f;box-shadow:0 0 0 1px #2d3431}
   a.btn{text-decoration:none}
   body.mobile .ghead .gact .btn{white-space:nowrap;padding-left:10px;padding-right:10px;min-width:0}
-  .filesbtn .fcount{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--chip);color:var(--ink);font-size:12px;text-align:center}
+  .filesbtn .fcount, .devbtn .fcount, .gmore .fcount{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--chip);color:var(--ink);font-size:12px;text-align:center}
   .dropzone{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--muted);font-size:14px;transition:border-color .15s,background .15s}
   .dropzone.over{border-color:var(--sign);background:rgba(31,111,74,.06)}
   body.mobile .dropzone > div:first-child{display:none}
@@ -1168,7 +1173,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-22";
+const APP_VERSION = "26.12.25-23";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -1733,14 +1738,14 @@ function render(){
         ${i.cellular?`<span class="cellbadge" title="Cellular connection — devices here share one IP, each on its own port">📶 Cellular</span>`:""}
         ${i.atmsId||i.atmsPort?`<span class="atmsbadge" title="ATMS Station ID and ATMS Port">${i.atmsId?`<span class="al">ATMS Station ID</span> ${hl(i.atmsId)}`:""}${i.atmsId&&i.atmsPort?`<span class="sep">·</span>`:""}${i.atmsPort?`<span class="al">ATMS Port</span> ${esc(i.atmsPort)}`:""}</span>`:""}
         ${i.gps?`<a class="maplink" href="${mapUrl(i.gps)}" target="_blank" rel="noopener" title="${esc(gpsText(i.gps))} — open in Google Maps">📍 Map</a>`:""}
-        <span class="count">${filt && devs.length!==i.devices.length ? `${devs.length} of ${i.devices.length} devices match` : `${i.devices.length} device${i.devices.length===1?"":"s"}`}</span>
+        <span class="count">${filt && devs.length!==i.devices.length ? `${devs.length} of ${i.devices.length} devices match` : can("devices.add") ? "" : `${i.devices.length} device${i.devices.length===1?"":"s"}`}</span>
         <span class="gact">
           ${i.gps?`<a class="btn ghost gmap" href="${mapUrl(i.gps)}" target="_blank" rel="noopener" title="${esc(gpsText(i.gps))} — open in Google Maps"><span class="bi">📍</span> <span class="bl">Map</span></a>`:""}
           ${(filesMap.get(i.key)||[]).length || canUploadFiles() ? `<button class="btn ghost filesbtn" data-files="${k}" title="Photos &amp; files"><span class="bi"><svg class="clipic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 6.5v9.75a3.5 3.5 0 0 1-7 0V5.75a2.25 2.25 0 0 1 4.5 0v9.75a1 1 0 0 1-2 0V8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" transform="rotate(35 12 12)"/></svg></span> <span class="bl">Files</span>${(filesMap.get(i.key)||[]).length ? `<span class="fcount">${(filesMap.get(i.key)||[]).length}</span>` : ""}</button>` : ""}
           ${i.layout || can("inters.edit") ? `<button class="btn ghost laybtn" data-lay="${k}" title="${i.layout ? "Intersection layout: lanes, phases, detectors and cabinet" : "Draw this intersection's layout"}"><span class="bi">🚦</span> <span class="bl">Layout</span></button>` : ""}
-          <button class="btn ghost gmore" type="button" data-more="${k}" aria-expanded="${moreOpen.has(i.key)}" title="More options"><span class="bi">${moreOpen.has(i.key) ? "▴" : "⋯"}</span> <span class="bl">${moreOpen.has(i.key) ? "Less" : "More"}</span></button>
+          <button class="btn ghost gmore" type="button" data-more="${k}" aria-expanded="${moreOpen.has(i.key)}" title="More options"><span class="bi">${moreOpen.has(i.key) ? "▴" : "⋯"}</span> <span class="bl">${moreOpen.has(i.key) ? "Less" : "More"}</span>${can("devices.add") && i.devices.length ? `<span class="fcount" title="${i.devices.length} device${i.devices.length===1?"":"s"}">${i.devices.length}</span>` : ""}</button>
           <button class="btn ghost printbtn gextra" data-print="${k}" title="Print this intersection" aria-label="Print this intersection"><svg class="printic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8.5V4h10v4.5"/><rect x="3.5" y="8.5" width="17" height="8.5" rx="2"/><rect x="7" y="13.5" width="10" height="6.5" rx=".8" style="fill:var(--panel)"/><circle cx="17" cy="11.4" r=".9" fill="currentColor" stroke="none"/></svg></button>
-          ${can("devices.add")?`<button class="btn ghost gextra" data-addat="${k}" title="Add a device at this intersection">+ Device</button>`:""}
+          ${can("devices.add")?`<button class="btn ghost gextra devbtn" data-addat="${k}" title="Add a device at this intersection (${i.devices.length} here now)" aria-label="Add a device — ${i.devices.length} device${i.devices.length===1?"":"s"} here now">+ Device${i.devices.length ? `<span class="fcount">${i.devices.length}</span>` : ""}</button>`:""}
           ${can("inters.edit")?`<button class="btn ghost gextra" data-editinter="${k}">Edit</button>`:""}
 </span>
         </span>
