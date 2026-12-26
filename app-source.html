@@ -1005,7 +1005,7 @@
     <details class="helpt" id="help-names"><summary>Avoid duplicate intersections</summary><div><p>Search for both streets before you add an intersection. It may already be there under another spelling.</p>
 <p>If the same place is listed twice, tap <b>Edit</b> on the one to remove and give it exactly the same street names as the one to keep. The app offers to move its devices and files across and remove the old one. Never do this with the NB and SB sides of an interchange.</p></div></details>
     <details class="helpt" id="help-layout-draw"><summary>Draw an intersection layout</summary><div><p>Tap <b>🚦 Layout +</b> on the intersection, then go through the steps:</p>
-<ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name (long names are shortened, like “Southeast Mill Plain Boulevard” → “SE Mill Plain Blvd”). With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like. Tap the corner where the cabinet is, then drag <b>CAB</b> to the exact spot.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channels for each lane — stop bar (drawn blue) and advance (drawn red, further back).</li></ol>
+<ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name (long names are shortened, like “Southeast Mill Plain Boulevard” → “SE Mill Plain Blvd”). With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like. Tap the corner where the cabinet is, then drag <b>CAB</b> to the exact spot.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channels for each lane — stop bar (drawn blue) and advance (drawn red, further back). Give two lanes side by side the same channel and it's drawn as one box across both.</li></ol>
 <p>Made a mistake? <b>↶ Undo</b> steps back one change at a time, until you save.</p>
 <p>Saving keeps the drawing with the intersection and adds a picture of it to <b>📎 Files</b> as a detector layout, so it's on phones with offline access. Tap <b>🚦 Layout</b> any time to view, print or edit it.</p></div></details>
     <details class="helpt" id="help-cellular"><summary>Cellular sites: one IP, separate ports</summary><div><p>Some intersections connect through a cellular modem, so every device there uses the same IP address, each on its own port.</p>
@@ -1149,7 +1149,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-15";
+const APP_VERSION = "26.12.25-16";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -1878,6 +1878,18 @@ function arrowPaths(m){
   if(has("U")) out.push("M0,1 Q0,7 3.5,7 Q7,7 7,1 L7,-3", head(7, -3.5, 180));
   return out;
 }
+// Detector zones for one leg: a channel on two or more lanes side by side becomes one span across them.
+// Spans are stacked in rows outward from the stop bar (or from the phase number for advance detectors).
+function detSpans(L, kind){
+  const lanes = L.lanes.map(x => (x[kind] || []).map(String)), used = lanes.map(l => l.map(() => false)), spans = [];
+  lanes.forEach((list, k) => list.forEach((ch, d) => { if(used[k][d]) return; used[k][d] = true;
+    let k1 = k; for(;;){ const j = lanes[k1+1] ? lanes[k1+1].findIndex((c, i) => c===ch && !used[k1+1][i]) : -1; if(j < 0) break; used[k1+1][j] = true; k1++; }
+    spans.push({ch, k0:k, k1, d}); }));
+  spans.sort((a,b) => a.d - b.d || a.k0 - b.k0);
+  const taken = [];   // taken[row] = Set of lane numbers
+  spans.forEach(sp => { let r = 0; for(;; r++){ const t = taken[r] ||= new Set(); let free = true; for(let k = sp.k0; k <= sp.k1; k++) if(t.has(k)) free = false; if(free){ for(let k = sp.k0; k <= sp.k1; k++) t.add(k); break; } } sp.row = r; });
+  return {spans, rows: taken.length};
+}
 function layoutSvg(lay, inter, opts={}){
   const {legs, R} = layGeom(lay);
   if(!legs.length) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"><text x="100" y="60" text-anchor="middle" font-family="Arial" font-size="12" fill="#666">Add the legs to see the drawing</text></svg>`;
@@ -1903,7 +1915,12 @@ function layoutSvg(lay, inter, opts={}){
   // legs
   for(const g of legs){
     const L = g.l, stopY = -g.stop, exitY = R + (L.xwalk ? 11 : 2);
-    const maxDet = Math.max(0, ...L.lanes.map(x=>(x.det||[]).length)), maxAdv = Math.max(0, ...L.lanes.map(x=>(x.adv||[]).length));
+    const SB = detSpans(L, "det"), AD = detSpans(L, "adv"), maxDet = SB.rows, maxAdv = AD.rows;
+    const laneX = k => -(g.med/2 + (k+0.5)*LW);
+    const zone = (sp, y0, color, fill) => { const xa = Math.min(laneX(sp.k0), laneX(sp.k1)) - 4.6, xb = Math.max(laneX(sp.k0), laneX(sp.k1)) + 4.6, y1 = y0 - 10;
+      parts.push(`<polygon points="${[W(xa,y0),W(xb,y0),W(xb,y1),W(xa,y1)].map(pt).join(" ")}" fill="${fill}" stroke="${color}" stroke-width="1"/>`);
+      const c = W((xa+xb)/2, (y0+y1)/2);
+      labels.push(`<text x="${c[0].toFixed(1)}" y="${(c[1]+2.6).toFixed(1)}" text-anchor="middle" font-size="${sp.ch.length > 2 && sp.k0===sp.k1 ? 5.2 : 6.6}" font-weight="700" fill="${color}">${esc(sp.ch)}</text>`); };
     // a longer leg when advance detectors need the room
     const top = -(R + Math.max(LEGLEN, (g.stop - R) + 3 + maxDet*13 + 14 + 28 + maxAdv*14 + 22));   // exit lane lines start past the crosswalk
     const W = (x, y) => keep(toWorld(g, x, y));
@@ -1924,24 +1941,15 @@ function layoutSvg(lay, inter, opts={}){
     if(L.xwalk){ line(-g.left, -R-1.5, g.right, -R-1.5, `stroke-width="0.9"`); line(-g.left, -R-9.5, g.right, -R-9.5, `stroke-width="0.9"`); }
     if(g.nIn) line(-g.left, stopY, -g.med/2, stopY, `stroke-width="2.2"`);
     // lanes: stop-bar detectors (blue) behind the stop bar, then the arrow, the phase, and advance detectors (red)
+    const ayAll = stopY - 3 - maxDet*13 - 14;
+    SB.spans.forEach(sp => zone(sp, stopY - 3 - sp.row*13, DET, "rgba(26,95,180,.10)"));
+    AD.spans.forEach(sp => zone(sp, ayAll - 28 - sp.row*14, ADV, "rgba(192,28,40,.10)"));
     L.lanes.forEach((ln, k) => {
       const cx = -(g.med/2 + (k+0.5)*LW);
-      (ln.det||[]).forEach((ch, d) => {
-        const y0 = stopY - 3 - d*13, y1 = y0 - 10;
-        parts.push(`<polygon points="${[W(cx-4.6,y0),W(cx+4.6,y0),W(cx+4.6,y1),W(cx-4.6,y1)].map(pt).join(" ")}" fill="rgba(26,95,180,.10)" stroke="${DET}" stroke-width="1"/>`);
-        const c = W(cx, (y0+y1)/2);
-        labels.push(`<text x="${c[0].toFixed(1)}" y="${(c[1]+2.6).toFixed(1)}" text-anchor="middle" font-size="${String(ch).length > 2 ? 5.2 : 6.6}" font-weight="700" fill="${DET}">${esc(ch)}</text>`);
-      });
       const ay = stopY - 3 - maxDet*13 - 14;
       const a = g.screen;
       const phs = [...new Set([...ln.m].map(c => L.ph[c]).filter(Boolean))];
       parts.push(`<g transform="translate(${pt(W(cx, ay))}) rotate(${a})" fill="none" stroke="${INK}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${arrowPaths(ln.m).map(d=>`<path d="${d}"/>`).join("")}</g>`);
-      (ln.adv||[]).forEach((ch, d) => {
-        const y0 = ay - 28 - d*14, y1 = y0 - 10;
-        parts.push(`<polygon points="${[W(cx-4.6,y0),W(cx+4.6,y0),W(cx+4.6,y1),W(cx-4.6,y1)].map(pt).join(" ")}" fill="rgba(192,28,40,.10)" stroke="${ADV}" stroke-width="1"/>`);
-        const c = W(cx, (y0+y1)/2);
-        labels.push(`<text x="${c[0].toFixed(1)}" y="${(c[1]+2.6).toFixed(1)}" text-anchor="middle" font-size="${String(ch).length > 2 ? 5.2 : 6.6}" font-weight="700" fill="${ADV}">${esc(ch)}</text>`);
-      });
       if(phs.length){ const p = W(cx, ay - 19); labels.push(`<text x="${p[0].toFixed(1)}" y="${(p[1]+2.7).toFixed(1)}" text-anchor="middle" font-size="${phs.length > 1 ? 6 : 7.5}" font-weight="700" fill="${PH}">${esc(phs.map(x=>/^\d+$/.test(x) ? "Ø"+x : x).join("/"))}</text>`); }
     });
     // crosswalk phase, outside the road edge on the approach side
