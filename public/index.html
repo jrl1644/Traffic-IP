@@ -124,6 +124,9 @@
   .instmodal ol.steps li::before{content:counter(st);flex:none;width:26px;height:26px;border-radius:50%;background:var(--banner, var(--sign));color:var(--banner-ink, #fff);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
   .instmodal .shareic{width:19px;height:19px;vertical-align:-4px;color:#0a84ff}
   .instmodal .note{font-size:13.5px;color:var(--muted);margin:8px 0 0}
+  body.mobile .modal.instmodal{padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
+  .instmodal .shareic + .shareic{margin-left:2px}
+  .instmodal .shareic.menuic{color:var(--ink)}
   .clipic{width:1.05em;height:1.05em;vertical-align:-.18em;display:inline-block}
   .printic{width:18px;height:18px;display:block}
   .ghead .gact .printbtn{display:inline-flex;align-items:center;justify-content:center}
@@ -1092,7 +1095,7 @@
 <p>Don't use the IP address to work out where something is. Addresses weren't given out by location.</p></div></details>
     <details class="helpt" id="help-names"><summary>Avoid duplicate intersections</summary><div><p>Search for both streets before you add an intersection. It may already be there under another spelling.</p>
 <p>If the same place is listed twice, tap <b>Edit</b> on the one to remove and give it exactly the same street names as the one to keep. The app offers to move its devices and files across and remove the old one. Never do this with the NB and SB sides of an interchange.</p></div></details>
-    <details class="helpt" id="help-install"><summary>Install Traffic-IP on your phone</summary><div><p>On a phone or tablet, tap <b>Install</b> in the top banner (or <b>⚙ → 📲 Install app</b>) for the steps on that device. In short:</p><ul><li><b>iPhone / iPad:</b> in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>.</li><li><b>Android:</b> in Chrome tap <b>⋮</b>, then <b>Install app</b> (or <b>Add to Home screen</b>). Some phones show an Install prompt straight away.</li></ul><p>Open it from the new icon and sign in. The installed app opens full screen, and it's what <b>offline access</b> uses. Once it's installed, the menu item goes away.</p></div></details>
+    <details class="helpt" id="help-install"><summary>Install Traffic-IP on your phone</summary><div><p>On a phone or tablet, tap <b>Install</b> in the top banner (or <b>⚙ → 📲 Install app</b>) for the steps on that device. In short:</p><ul><li><b>iPhone / iPad:</b> in Safari tap the three-line menu button next to the address bar, then <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. (On older iPhones, Share is right in the toolbar.)</li><li><b>Android:</b> in Chrome tap <b>⋮</b>, then <b>Install app</b> (or <b>Add to Home screen</b>). Some phones show an Install prompt straight away.</li></ul><p>Open it from the new icon and sign in. The installed app opens full screen, and it's what <b>offline access</b> uses. Once it's installed, the menu item goes away.</p></div></details>
     <details class="helpt" id="help-layout-copy"><summary>Copy a layout to or from another intersection</summary><div><p>In the layout window, tap <b>⧉ Copy</b>.</p><ul><li><b>Copy from…</b> — pick an intersection that has a layout. Its legs, north, cabinet, lanes, phases and detector channels are loaded here so you can adjust them; nothing is saved until you tap <b>Save layout</b>, and <b>Undo</b> brings back what was there.</li><li><b>Copy to…</b> — tick one or more intersections and tap <b>Copy</b>. This layout is saved to each of them (you're asked first if any already have one).</li></ul><p>Street names on the legs switch to the other intersection's streets. Directions, lanes and channels are copied as they are, so check each copy.</p></div></details>
     <details class="helpt" id="help-layout-draw"><summary>Draw an intersection layout</summary><div><p>Tap <b>🚦 Layout</b> on the intersection, then go through the steps:</p>
 <ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name (long names are shortened, like “Southeast Mill Plain Boulevard” → “SE Mill Plain Blvd”). With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like. Tap the corner where the cabinet is, then drag <b>CAB</b> to the exact spot.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channels for each lane — stop bar (drawn blue) and advance (drawn red, further back). Give two lanes side by side the same channel and it's drawn as one box across both.</li></ol>
@@ -1241,7 +1244,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-31";
+const APP_VERSION = "26.12.25-32";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -3425,17 +3428,23 @@ function updateInstall(){ const hide = runningAsApp() || !(isIOS || isAndroid ||
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; updateInstall(); });
 addEventListener("appinstalled", () => { installPrompt = null; updateInstall(); toast("Traffic-IP is installed — open it from your home screen"); });
 matchMedia("(display-mode: standalone)").addEventListener?.("change", updateInstall);
+const MENU_IC = `<svg class="shareic menuic" viewBox="0 0 24 24" aria-label="menu"><path d="M4 7h16M4 12h16M4 17h11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 const SHARE_IC = `<svg class="shareic" viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M8 7l4-4 4 4M7 11H5.5A1.5 1.5 0 0 0 4 12.5v7A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function installSteps(){
   const after = `<p class="note">Installed, it opens full screen without the browser bars and stays signed in. It's also needed for <b>offline access</b> (⚙ → Account).</p>`;
   if(isIOS){
     const iPad = /iPad/.test(UA) || /Macintosh/.test(UA), otherBrowser = /CriOS|FxiOS|EdgiOS/.test(UA);
+    const first = otherBrowser
+      ? `<li><span>Tap the Share button ${SHARE_IC} next to the address bar.</span></li>`
+      : `<li><span>Tap the menu button ${MENU_IC} (three lines) next to the address bar ${iPad ? "at the top of the screen" : "at the bottom of the screen"}.</span></li>
+         <li><span>Tap <b>Share</b> ${SHARE_IC}.</span></li>`;
     return `<h2 id="installTitle">Put Traffic-IP on your home screen</h2><p class="hint" style="margin:0">It opens like any other app.</p>
       <ol class="steps">
-        <li><span>Tap the Share button ${SHARE_IC} ${otherBrowser ? "next to the address bar" : iPad ? "at the top of the screen" : "at the bottom of the screen"}.</span></li>
+        ${first}
         <li><span>Scroll down and tap <b>Add to Home Screen</b>.</span></li>
         <li><span>Tap <b>Add</b>. Then open <b>Traffic-IP</b> from your home screen and sign in.</span></li>
       </ol>
+      ${otherBrowser ? "" : `<p class="note">No three-line button? On older iPhones the Share button ${SHARE_IC} is right in the toolbar — start with that.</p>`}
       <p class="note">Don't see Add to Home Screen? Tap <b>Edit Actions</b> at the bottom of the Share list and add it.${otherBrowser ? " If it isn't offered in this browser, open Traffic-IP in <b>Safari</b>." : ""}</p>${after}`;
   }
   return `<h2 id="installTitle">Install Traffic-IP on your phone</h2><p class="hint" style="margin:0">It opens like any other app.</p>
