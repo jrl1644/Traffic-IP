@@ -33,7 +33,6 @@
   .sumrow{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
   #showAllBtn{padding:5px 12px;font-size:13px;min-height:0}
   header h1.wmh1{line-height:0;display:flex;align-items:flex-end;gap:6px}
-  header h1.wmh1 .hdrmeta{line-height:1.2;font-size:9px}
   .wordmark{display:block;height:60px;width:auto;max-width:100%;overflow:visible}
   body.mobile .wordmark{height:44px}
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
@@ -113,8 +112,8 @@
   .syncstat.ok .dot{background:#2e9d5b}
   .syncstat.bad{color:var(--danger)}
   .syncstat.bad .dot{background:var(--danger)}
-  .hdrmeta{font-weight:400;font-size:9px;opacity:.85;white-space:nowrap;line-height:1.2}
-  header .ver{font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:0;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:0 6px;margin-right:0}
+  .appfooter .ver{font-family:var(--mono);font-size:10.5px;letter-spacing:0}
+  .appfooter .footsep{margin:0 7px;opacity:.6}
   .btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer}
   .btn:hover{filter:brightness(.97)}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -516,7 +515,7 @@
   .typechips small{color:var(--muted)}
   header .btn{border-color:rgba(255,255,255,.4)}
   /* light banner colors get dark text */
-  html.lightbanner header .ver{background:rgba(0,0,0,.08);border-color:rgba(0,0,0,.25)}
+
   html.lightbanner header .btn{border-color:rgba(0,0,0,.2)}
   .swatches{display:flex;flex-wrap:wrap;gap:8px}
   .swatch{width:34px;height:34px;border-radius:9px;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
@@ -538,7 +537,6 @@
       <text x="199" y="136" text-anchor="middle" font-family="Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif" font-weight="800" font-size="62" letter-spacing="-1"
         fill="#fff" stroke="#1d2226" stroke-width="9" paint-order="stroke" stroke-linejoin="round">Traffic-IP</text>
     </svg>
-    <small class="hdrmeta"><span class="ver" id="appVersion" title="App version (YY.MM.DD-revision)"></span></small>
   </h1>
   <div class="hdrright">
   <button class="btn gearbtn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="hdrActions" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -591,7 +589,7 @@
 
   <div id="list"></div>
 </main>
-<footer class="appfooter"><div id="syncStatus" class="syncstat" role="status" aria-live="polite" hidden></div>Joe Leon</footer>
+<footer class="appfooter"><div id="syncStatus" class="syncstat" role="status" aria-live="polite" hidden></div>Joe Leon<span class="footsep" aria-hidden="true">·</span><span class="ver" id="appVersion" title="App version (YY.MM.DD-revision)"></span></footer>
 <button type="button" id="toTop" aria-label="Go to top" title="Go to top">↑ Top</button>
 
 <!-- Intersection modal -->
@@ -1149,7 +1147,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-17";
+const APP_VERSION = "26.12.25-18";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
