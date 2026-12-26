@@ -101,6 +101,11 @@
   .laykey td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
   .btn.sm{padding:5px 10px;font-size:13px;min-height:0}
   .laybtn{white-space:nowrap}
+  .clipic{width:1.05em;height:1.05em;vertical-align:-.18em;display:inline-block}
+  .printic{width:18px;height:18px;display:block}
+  .ghead .gact .printbtn{display:inline-flex;align-items:center;justify-content:center}
+  body.mobile .ghead .gact .printbtn .printic{width:22px;height:22px}
+  .filesbtn .clipic{color:var(--sign)}
   body.mobile .modal.laymodal{width:100vw;max-height:100dvh;height:100dvh;border-radius:0;padding:14px}
   body.mobile .laybody{grid-template-columns:1fr;grid-template-rows:minmax(200px, 38vh) 1fr}
   body.mobile .laypreview{min-height:0}
@@ -243,6 +248,18 @@
   body.mobile .ghead .count{margin-left:0}
   body.mobile .gact{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;min-width:0}
   body.mobile .gact .btn{flex:1 1 auto;justify-content:center;text-align:center}
+  /* phone: Map, Files, Layout and More; More shows Print, + Device and Edit */
+  body.mobile .gmeta .maplink{display:none}
+  body.mobile .ghead:not(.moreopen) .gact .gextra{display:none!important}
+  /* phone: each button is an icon over a short label, four to a row */
+  body.mobile .ghead .gact{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-left:-20px;flex:0 0 calc(100% + 20px);width:calc(100% + 20px)}
+  body.mobile .ghead .gact .clipic{width:21px;height:21px;vertical-align:0}
+  body.mobile .ghead .gact .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px!important;font-size:12px;line-height:1.15;min-height:50px;position:relative}
+  body.mobile .ghead .gact .btn .bi{font-size:18px;line-height:1;height:21px;display:flex;align-items:center;justify-content:center}
+  body.mobile .ghead .gact .btn .bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  body.mobile .ghead .gact .filesbtn .fcount{position:absolute;top:3px;right:4px;margin:0;font-size:10.5px}
+  body.mobile .ghead .gact .gmore .bi{font-weight:700}
+  body:not(.mobile) .gmore, body:not(.mobile) .gmap{display:none}
   body.mobile .gact .btn{border:1px solid var(--line);background:var(--panel)}
   body.mobile .maplink{padding:8px 10px}
   /* device rows stacked as cards (also in landscape) */
@@ -487,7 +504,10 @@
   .idbadge{font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--chip);border-radius:5px;padding:2px 7px}
   .inotes{padding:8px 14px;color:var(--muted);font-size:14px;border-bottom:1px solid var(--line);background:var(--chip)}
   .noDev{padding:14px;color:var(--muted);font-size:14px}
-  .ghead .gact{display:flex;gap:2px}
+  .ghead .gact{display:flex;gap:6px}
+  /* desktop: each option has a light border, like the Map link */
+  body:not(.mobile) .ghead .gact .btn{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:2px 9px;font-size:13px;line-height:1.5;min-height:0}
+  body:not(.mobile) .ghead .gact .btn:hover{border-color:var(--muted)}
   .ghead .gact .btn, .ghead .idbadge, .ghead .count{white-space:nowrap}
   body:not(.mobile) .ghead{flex-wrap:wrap;row-gap:6px;justify-content:flex-end}
   /* desktop: Map sits on the right, just before the device count */
@@ -976,8 +996,8 @@
     <h2 id="helpTitle">Help</h2>
     <h3>Everyday use</h3>
     <details class="helpt" id="help-find"><summary>Find an intersection</summary><div><p>Type a street in <b>Search</b>, in either order and any spelling: “i5 at sr14” works. You can also search for an IP address, device, ID or note.</p>
-<p>Tap an intersection to open it. Its devices, notes, <b>📍 Map</b> and <b>📎 Files</b> are there.</p></div></details>
-    <details class="helpt saOnly" id="help-photos"><summary>Take several photos at once</summary><div><ol><li>On your phone, open <b>📎 Files</b> on the intersection and tap <b>📷 Take photo</b>. If your phone asks to use the camera, allow it.</li><li>Tap the round button for each photo. A click and a flash confirm it was taken (no click if your phone is muted). Then tap <b>Done</b>.</li><li>Tap ✕ on any photo you don't want, then tap <b>Save</b>. Nothing is added to the intersection until you do.</li></ol>
+<p>Tap an intersection to open it. Its devices, notes, <b>📍 Map</b> and <b><svg class="clipic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 6.5v9.75a3.5 3.5 0 0 1-7 0V5.75a2.25 2.25 0 0 1 4.5 0v9.75a1 1 0 0 1-2 0V8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" transform="rotate(35 12 12)"/></svg> Files</b> are there. On a phone, Print (the printer icon), <b>+ Device</b> and <b>Edit</b> are under <b>More</b>.</p></div></details>
+    <details class="helpt saOnly" id="help-photos"><summary>Take several photos at once</summary><div><ol><li>On your phone, open <b><svg class="clipic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 6.5v9.75a3.5 3.5 0 0 1-7 0V5.75a2.25 2.25 0 0 1 4.5 0v9.75a1 1 0 0 1-2 0V8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" transform="rotate(35 12 12)"/></svg> Files</b> on the intersection and tap <b>📷 Take photo</b>. If your phone asks to use the camera, allow it.</li><li>Tap the round button for each photo. A click and a flash confirm it was taken (no click if your phone is muted). Then tap <b>Done</b>.</li><li>Tap ✕ on any photo you don't want, then tap <b>Save</b>. Nothing is added to the intersection until you do.</li></ol>
 <p>With offline access on, unsaved photos are still there if the app closes. Without it they are lost, so save before you leave the app.</p>
 <p>For zoom or a night shot, tap <b>Phone camera</b> at the top of the camera screen. That one asks “Use Photo” after each picture.</p>
 <p><b>Choose files</b> uploads right away.</p></div></details>
@@ -994,7 +1014,7 @@
 <p>For a reminder, go to <b>⚙ → Account</b> and tap <b>Show waiting photos on the app icon</b>, then allow notifications.</p>
 <p>Don't sign out or turn off offline access while photos are waiting: that deletes them. The app warns you first.</p></div></details>
     <details class="helpt saOnly" id="help-layout"><summary>Keep a detector layout on your phone</summary><div><p>Only files labeled <b>Detector layout</b> are saved for use without a signal. There are two ways to label one:</p>
-<ul><li>Put “detector-layout” in the file name before you upload it.</li><li>Or open <b>📎 Files</b> and tap <b>Label as detector layout</b>. For a photo, open the photo first.</li></ul>
+<ul><li>Put “detector-layout” in the file name before you upload it.</li><li>Or open <b><svg class="clipic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 6.5v9.75a3.5 3.5 0 0 1-7 0V5.75a2.25 2.25 0 0 1 4.5 0v9.75a1 1 0 0 1-2 0V8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" transform="rotate(35 12 12)"/></svg> Files</b> and tap <b>Label as detector layout</b>. For a photo, open the photo first.</li></ul>
 <p>Each phone picks it up the next time the app is open with a signal.</p></div></details>
     <h3>Naming and placing</h3>
     <details class="helpt" id="help-sides"><summary>Interstate sites: northbound and southbound</summary><div><p>An interstate interchange usually has two intersections, one on each side. I-5 at Carty Rd is two sites: NB and SB. Keep them separate and put the side in the name.</p>
@@ -1003,10 +1023,10 @@
 <p>Don't use the IP address to work out where something is. Addresses weren't given out by location.</p></div></details>
     <details class="helpt" id="help-names"><summary>Avoid duplicate intersections</summary><div><p>Search for both streets before you add an intersection. It may already be there under another spelling.</p>
 <p>If the same place is listed twice, tap <b>Edit</b> on the one to remove and give it exactly the same street names as the one to keep. The app offers to move its devices and files across and remove the old one. Never do this with the NB and SB sides of an interchange.</p></div></details>
-    <details class="helpt" id="help-layout-draw"><summary>Draw an intersection layout</summary><div><p>Tap <b>🚦 Layout +</b> on the intersection, then go through the steps:</p>
+    <details class="helpt" id="help-layout-draw"><summary>Draw an intersection layout</summary><div><p>Tap <b>🚦 Layout</b> on the intersection, then go through the steps:</p>
 <ol><li><b>Legs:</b> how many roads leave the intersection, which way each runs, and its name (long names are shortened, like “Southeast Mill Plain Boulevard” → “SE Mill Plain Blvd”). With GPS set, <b>Fill from OpenStreetMap</b> fills in the directions and, where they're mapped, the lanes. <b>Satellite view</b> opens Google Maps to check.</li><li><b>North &amp; cabinet:</b> turn the drawing to match the plan sheet if you like. Tap the corner where the cabinet is, then drag <b>CAB</b> to the exact spot.</li><li><b>Lanes:</b> the approach lanes left to right as a driver sees them, plus exit lanes, median and crosswalk.</li><li><b>Phases:</b> filled in as standard NEMA from the main street. Change any that are different.</li><li><b>Detectors:</b> the detector channels for each lane — stop bar (drawn blue) and advance (drawn red, further back). Give two lanes side by side the same channel and it's drawn as one box across both.</li></ol>
 <p>Made a mistake? <b>↶ Undo</b> steps back one change at a time, until you save.</p>
-<p>Saving keeps the drawing with the intersection and adds a picture of it to <b>📎 Files</b> as a detector layout, so it's on phones with offline access. Tap <b>🚦 Layout</b> any time to view, print or edit it.</p></div></details>
+<p>Saving keeps the drawing with the intersection and adds a picture of it to <b><svg class="clipic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 6.5v9.75a3.5 3.5 0 0 1-7 0V5.75a2.25 2.25 0 0 1 4.5 0v9.75a1 1 0 0 1-2 0V8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" transform="rotate(35 12 12)"/></svg> Files</b> as a detector layout, so it's on phones with offline access. Tap <b>🚦 Layout</b> any time to view, print or edit it.</p></div></details>
     <details class="helpt" id="help-cellular"><summary>Cellular sites: one IP, separate ports</summary><div><p>Some intersections connect through a cellular modem, so every device there uses the same IP address, each on its own port.</p>
 <ol><li>Tap <b>Edit</b> on the intersection and tick <b>Cellular connection</b>. The bar shows <b>📶 Cellular</b>.</li><li>Tap <b>+ Device</b>. The IP is filled in with the site's address and the next free port, like <code>166.130.10.20:8002</code>. Change the port if the device uses a different one.</li></ol>
 <p>Only devices at the same cellular intersection can share an IP. Anywhere else, each device needs its own. To see ports in their own column, tick <b>Port</b> under <b>Columns</b>.</p></div></details>
@@ -1148,7 +1168,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-21";
+const APP_VERSION = "26.12.25-22";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -1618,6 +1638,7 @@ $("#themeBtn").onclick = ()=>{
 };
 applyTheme();
 const mobOpen = new Set();             // phones: devices whose details are opened (all start collapsed)
+const moreOpen = new Set();            // phones: intersections whose extra buttons (Print, + Device, Edit) are shown
 const COLS_KEY = "intersection-inventory-columns";
 let visibleCols = new Set(COLUMNS.filter(c=>c.on).map(c=>c.key));
 try{ const saved = JSON.parse(localStorage.getItem(COLS_KEY)||"null"); if(Array.isArray(saved) && saved.length) visibleCols = new Set(saved.filter(k=>COLUMNS.some(c=>c.key===k) || /^cf_/.test(k))); }catch{}
@@ -1701,7 +1722,7 @@ function render(){
     const isCol = filt ? !searchOpen.has(i.key) : !expanded.has(i.key);
     const k = esc(i.key);
     return `<section class="group ${isCol?"collapsed":""}">
-      <div class="ghead" data-toggle="${k}">
+      <div class="ghead${moreOpen.has(i.key) ? " moreopen" : ""}" data-toggle="${k}">
         <span class="caret">▼</span>
         ${pingDot(i)}
         <span class="gsigns">${streetChip(i.street1,hl)}<span class="amp">&amp;</span>${streetChip(i.street2,hl)}</span>
@@ -1714,11 +1735,13 @@ function render(){
         ${i.gps?`<a class="maplink" href="${mapUrl(i.gps)}" target="_blank" rel="noopener" title="${esc(gpsText(i.gps))} — open in Google Maps">📍 Map</a>`:""}
         <span class="count">${filt && devs.length!==i.devices.length ? `${devs.length} of ${i.devices.length} devices match` : `${i.devices.length} device${i.devices.length===1?"":"s"}`}</span>
         <span class="gact">
-          ${(filesMap.get(i.key)||[]).length || canUploadFiles() ? `<button class="btn ghost filesbtn" data-files="${k}" title="Photos &amp; files">📎 Files${(filesMap.get(i.key)||[]).length ? `<span class="fcount">${(filesMap.get(i.key)||[]).length}</span>` : ""}</button>` : ""}
-          ${i.layout || can("inters.edit") ? `<button class="btn ghost laybtn" data-lay="${k}" title="${i.layout ? "Intersection layout: lanes, phases, detectors and cabinet" : "Draw this intersection's layout"}">🚦 Layout${i.layout ? "" : " +"}</button>` : ""}
-          <button class="btn ghost printbtn" data-print="${k}" title="Print this intersection">Print</button>
-          ${can("devices.add")?`<button class="btn ghost" data-addat="${k}" title="Add a device at this intersection">+ Device</button>`:""}
-          ${can("inters.edit")?`<button class="btn ghost" data-editinter="${k}">Edit</button>`:""}
+          ${i.gps?`<a class="btn ghost gmap" href="${mapUrl(i.gps)}" target="_blank" rel="noopener" title="${esc(gpsText(i.gps))} — open in Google Maps"><span class="bi">📍</span> <span class="bl">Map</span></a>`:""}
+          ${(filesMap.get(i.key)||[]).length || canUploadFiles() ? `<button class="btn ghost filesbtn" data-files="${k}" title="Photos &amp; files"><span class="bi"><svg class="clipic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 6.5v9.75a3.5 3.5 0 0 1-7 0V5.75a2.25 2.25 0 0 1 4.5 0v9.75a1 1 0 0 1-2 0V8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" transform="rotate(35 12 12)"/></svg></span> <span class="bl">Files</span>${(filesMap.get(i.key)||[]).length ? `<span class="fcount">${(filesMap.get(i.key)||[]).length}</span>` : ""}</button>` : ""}
+          ${i.layout || can("inters.edit") ? `<button class="btn ghost laybtn" data-lay="${k}" title="${i.layout ? "Intersection layout: lanes, phases, detectors and cabinet" : "Draw this intersection's layout"}"><span class="bi">🚦</span> <span class="bl">Layout</span></button>` : ""}
+          <button class="btn ghost gmore" type="button" data-more="${k}" aria-expanded="${moreOpen.has(i.key)}" title="More options"><span class="bi">${moreOpen.has(i.key) ? "▴" : "⋯"}</span> <span class="bl">${moreOpen.has(i.key) ? "Less" : "More"}</span></button>
+          <button class="btn ghost printbtn gextra" data-print="${k}" title="Print this intersection" aria-label="Print this intersection"><svg class="printic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8.5V4h10v4.5"/><rect x="3.5" y="8.5" width="17" height="8.5" rx="2"/><rect x="7" y="13.5" width="10" height="6.5" rx=".8" style="fill:var(--panel)"/><circle cx="17" cy="11.4" r=".9" fill="currentColor" stroke="none"/></svg></button>
+          ${can("devices.add")?`<button class="btn ghost gextra" data-addat="${k}" title="Add a device at this intersection">+ Device</button>`:""}
+          ${can("inters.edit")?`<button class="btn ghost gextra" data-editinter="${k}">Edit</button>`:""}
 </span>
         </span>
       </div>
@@ -2228,7 +2251,7 @@ function panelDets(){
 function panelReview(){
   const by = lay.by ? ` by ${esc(lay.by)}` : "";
   return `${layMode==="view" && lay.updated ? `<p class="hint">Last changed ${esc(fmtDate(lay.updated))}${by}.</p>` : ""}
-  ${layMode==="edit" ? `<p class="hint layhelp">Check the drawing. Saving keeps it with the intersection${window.__STANDALONE ? " and adds a picture of it to 📎 Files, labeled as a detector layout so it's on phones with offline access" : ""}.</p>` : ""}
+  ${layMode==="edit" ? `<p class="hint layhelp">Check the drawing. Saving keeps it with the intersection${window.__STANDALONE ? " and adds a picture of it to <svg class='clipic' viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M15.5 6.5v9.75a3.5 3.5 0 0 1-7 0V5.75a2.25 2.25 0 0 1 4.5 0v9.75a1 1 0 0 1-2 0V8' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' transform='rotate(35 12 12)'/></svg> Files, labeled as a detector layout so it's on phones with offline access" : ""}.</p>` : ""}
   ${!lay.cabinet ? `<p class="hint">No cabinet corner set.</p>` : ""}
   ${layoutKeyHtml(lay)}`;
 }
@@ -2260,7 +2283,7 @@ function layValidate(){
   if(!lay.legs.some(l=>l.lanes.length)) return "Add at least one approach lane.";
   return "";
 }
-/* the drawing as a PNG, for 📎 Files */
+/* the drawing as a PNG, for Files */
 async function layoutPng(svg){
   const url = URL.createObjectURL(new Blob([svg], {type:"image/svg+xml"}));
   try{
@@ -2361,7 +2384,7 @@ $("#layScrim").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.c
 /* a channel typed in a detector box is saved as soon as you move on (next lane, phone keyboard "Next", or the wizard's Next),
    and the box you moved to keeps the focus */
 $("#layScrim").addEventListener("focusout", e=>{
-  const inp = e.target; if(!lay || !inp.classList?.contains("laydetin") || !inp.isConnected) return;
+  const inp = e.target; if(!lay || layRedrawing || !inp.classList?.contains("laydetin") || !inp.isConnected) return;
   const ch = inp.value.trim(); if(!ch) return;
   const row = inp.closest("[data-lane]"), l = legOf(inp); if(!row || !l) return;
   const next = e.relatedTarget, nextRow = next?.closest?.("[data-lane]"), nextLeg = next?.closest?.("[data-leg]")?.dataset.leg;
@@ -2371,8 +2394,14 @@ $("#layScrim").addEventListener("focusout", e=>{
   layChanged();
   // the wizard's own buttons re-draw the step themselves; otherwise re-draw now and put the cursor back where it was going
   if(next && next.closest && next.closest(".layfoot, .laysteps")) return;
-  setTimeout(()=>{ if(!lay || layStep!==4) return; renderLayout(); if(goTo) $(goTo)?.focus(); }, 0);
+  setTimeout(()=>{ if(!lay || layStep!==4) return;
+    // anything typed into the next box before the re-draw moves over to the new box
+    const cur = document.activeElement, typed = cur?.classList?.contains("laydetin") ? cur.value : "";
+    layRedrawing = true; try{ renderLayout(); } finally { layRedrawing = false; }
+    const to = goTo && $(goTo); if(to){ to.focus(); if(typed){ to.value = typed; to.setSelectionRange?.(typed.length, typed.length); } }
+  }, 0);
 });
+let layRedrawing = false;
 /* drag CAB to where the cabinet really is (North & cabinet step) */
 $("#layPreview").addEventListener("pointerdown", e=>{
   const g = e.target.closest("[data-cabdrag]"); if(!g || !lay || layMode!=="edit") return;
@@ -2499,7 +2528,10 @@ $("#sortSel").onchange = e=>{ sortBy = e.target.value; try{ localStorage.setItem
 $("#showAllBtn").addEventListener("click", ()=>{ showAll = true; render(); });
 $("#list").addEventListener("click", e=>{
   const layB = e.target.closest("[data-lay]"); if(layB){ openLayout(layB.dataset.lay); return; }
-  if(e.target.closest("a.maplink")) return;   // let the map link open without toggling the card
+  if(e.target.closest("a.maplink, a.gmap")) return;   // let the map link open without toggling the card
+  const mo = e.target.closest("[data-more]");
+  if(mo){ const k = mo.dataset.more, open = !moreOpen.has(k); open ? moreOpen.add(k) : moreOpen.delete(k);
+    mo.closest(".ghead").classList.toggle("moreopen", open); mo.setAttribute("aria-expanded", open); mo.querySelector(".bi").textContent = open ? "▴" : "⋯"; mo.querySelector(".bl").textContent = open ? "Less" : "More"; return; }
   if(e.target.closest("[data-pingclear]")){ pingFilter = ""; searchOpen.clear(); render(); return; }
   const sa = e.target.closest("[data-showall]");
   if(sa){ showAll = sa.dataset.showall==="1"; render(); return; }
