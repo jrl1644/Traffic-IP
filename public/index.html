@@ -1158,7 +1158,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-16";
+const APP_VERSION = "26.12.25-17";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
@@ -1951,8 +1951,8 @@ function layoutSvg(lay, inter, opts={}){
     if(g.nIn) line(-g.left, stopY, -g.med/2, stopY, `stroke-width="2.2"`);
     // lanes: stop-bar detectors (blue) behind the stop bar, then the arrow, the phase, and advance detectors (red)
     const ayAll = stopY - 3 - maxDet*13 - 14;
-    SB.spans.forEach(sp => zone(sp, stopY - 3 - sp.row*13, DET, "rgba(26,95,180,.10)"));
-    AD.spans.forEach(sp => zone(sp, ayAll - 28 - sp.row*14, ADV, "rgba(192,28,40,.10)"));
+    SB.spans.forEach(sp => zone(sp, stopY - 3 - sp.row*13, DET, "#e8eff8"));
+    AD.spans.forEach(sp => zone(sp, ayAll - 28 - sp.row*14, ADV, "#f9e8e9"));
     L.lanes.forEach((ln, k) => {
       const cx = -(g.med/2 + (k+0.5)*LW);
       const ay = stopY - 3 - maxDet*13 - 14;
