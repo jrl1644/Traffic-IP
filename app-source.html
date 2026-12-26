@@ -151,11 +151,9 @@
   .notice{padding:10px 14px;border-radius:8px;background:var(--chip);color:var(--muted);margin-bottom:14px;font-size:14px}
   .notice.err{color:var(--danger)}
   .group{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
-  /* intersection bars sit directly on top of each other: one shared border, rounded only at the ends of the run */
-  .group{margin-bottom:0;border-radius:0}
-  .group + .group{margin-top:-1px}
-  :not(.group) + .group, #list > .group:first-child{border-top-left-radius:10px;border-top-right-radius:10px}
-  .group:not(:has(+ .group)){border-bottom-left-radius:10px;border-bottom-right-radius:10px;margin-bottom:14px}
+  /* each intersection is its own rounded card, like the app's other panels */
+  .group{margin-bottom:8px;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  .group:not(:has(+ .group)){margin-bottom:14px}
   .ghead{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;user-select:none;border-bottom:1px solid var(--line)}
   .group.collapsed .ghead{border-bottom:none}
   /* the opened intersection gets the same yellow outline as the search box while typing */
@@ -1200,7 +1198,7 @@
 })();
 
 /* App version: YY.MM.DD-revision (year.month.day-revision of that day). Bump on every change. */
-const APP_VERSION = "26.12.25-28";
+const APP_VERSION = "26.12.25-29";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const DEFAULT_TYPES = ["Camera","Traffic Signal Controller","Network Switch","Router","Wireless Radio","Vehicle Detector","Pedestrian Detector","Battery Backup (UPS)","Sensor","Other"];
 const $ = s => document.querySelector(s);
